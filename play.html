@@ -2,15 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a1828">
+<!-- behave like an app: home-screen icon, full screen, no browser bars -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Buzzer">
+<meta name="application-name" content="Buzzer">
+<meta name="format-detection" content="telephone=no">
 <title>Christmas Buzzer</title>
 <style>
 :root{--red:#d62839;--gold:#f6c945;--ink:#fdf8ef;--muted:#c3cfda;--bg:#0a1828;--line:rgba(255,255,255,.2);--c:#d62839}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
-body{font-family:system-ui,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg) radial-gradient(ellipse at top,#143552,var(--bg) 70%);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-header{padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+/* fixed full-screen shell: no rubber-band scrolling, no pull-to-refresh, respects the notch */
+body{position:fixed;inset:0;font-family:system-ui,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg) radial-gradient(ellipse at top,#143552,var(--bg) 70%);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+input{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+header{padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+main{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#install{display:none;margin:0 0 14px;padding:10px 12px;border-radius:12px;background:rgba(246,201,69,.12);border:1px solid rgba(246,201,69,.4);font-size:14px;color:var(--ink);text-align:left;align-items:center;gap:10px}
+#install.show{display:flex}
+#install img{width:36px;height:36px;border-radius:9px;flex:none}
+#install span{flex:1}
+#install button{background:none;border:0;color:var(--muted);font-size:20px;padding:0 4px}
 header b{flex:1;color:var(--gold);font-size:18px}
 .conn{width:10px;height:10px;border-radius:50%;background:#888}.conn.on{background:#3ddc84}
 main{flex:1;display:flex;flex-direction:column;padding:16px;gap:14px}
@@ -45,6 +64,7 @@ input{font:inherit;font-size:18px;width:100%;padding:12px;border-radius:12px;bor
   <section id="join">
     <h1>Pick your team</h1>
     <p style="margin:8px 0 14px">Then hit the buzzer when the host says go!</p>
+    <div id="install"><img src="/icons/icon-192.png" alt=""><span id="installText"></span><button id="installX" aria-label="Dismiss">×</button></div>
     <input id="pname" placeholder="Your name (optional)" maxlength="24" style="margin-bottom:14px">
     <div class="teams" id="teams"><p>Connecting to the game…</p></div>
   </section>
@@ -133,6 +153,8 @@ function render(){
   const ans = S.answering, ansName = ans != null ? (S.teams[ans]?.name || '') : '';
   if(!wheel && ans === myTeam){ st.textContent = '🎤 Answer now! You have 10 seconds'; st.classList.add('first'); btn.disabled = true; }
   else if(!wheel && ans != null){ st.textContent = `🎤 ${ansName} is answering…`; btn.disabled = true; }
+  else if(S.mode === 'photo' && (S.blocked || []).includes(myTeam)){ st.textContent = '❌ Not quite! You\'re out until the next photo'; btn.disabled = true; }
+  else if(S.mode === 'photo' && S.open && place < 0){ st.textContent = '📸 Buzz when you know who it is!'; btn.disabled = false; }
   else if(!wheel && S.open && S.steal && place >= 0){ st.textContent = '❌ Your team already had a go. Others can steal!'; btn.disabled = true; }
   else if(!wheel && S.open && S.steal){ st.textContent = '🔥 STEAL! Buzz now!'; btn.disabled = false; }
   else if(place === 0){ st.textContent = wheel ? '🎡 You spin the wheel! Watch the screen!' : '🎉 You were FIRST!'; st.classList.add('first'); btn.disabled = true; }
@@ -145,7 +167,7 @@ function render(){
 
 $('#teams').addEventListener('click', e => {
   const b = e.target.closest('[data-t]'); if(!b) return;
-  myTeam = +b.dataset.t; ls.set('buzz_team', myTeam); connect(); render(); keepAwake();
+  myTeam = +b.dataset.t; ls.set('buzz_team', myTeam); connect(); render(); keepAwake(); goFullscreen();
 });
 $('#switch').onclick = () => { myTeam = null; ls.set('buzz_team',''); try{ localStorage.removeItem('buzz_team'); }catch(e){} try{ noSleep && noSleep.disable(); }catch(e){} connect(); render(); };
 
@@ -173,6 +195,32 @@ $('#buzz').addEventListener('pointerdown', async e => {
   ensureConnected();
 });
 document.addEventListener('visibilitychange', () => { if(!document.hidden){ ensureConnected(); keepAwake(); } });
+
+// ---- App-like behaviour
+const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Full screen (hides the browser bars) on Android/Chrome after a tap; iPhones use "Add to Home Screen" instead.
+function goFullscreen(){
+  if(standalone || myTeam == null || document.fullscreenElement) return;
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if(!req || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return;
+  try{ Promise.resolve(req.call(el, {navigationUI:'hide'})).then(() => screen.orientation?.lock?.('portrait').catch(()=>{}), ()=>{}); }catch(e){}
+}
+['click','touchend'].forEach(ev => document.addEventListener(ev, e => { if(!e.target.closest('input')) goFullscreen(); }, true));
+// no long-press menus, pinch zoom or double-tap zoom (but keep the name box usable)
+document.addEventListener('contextmenu', e => { if(!e.target.closest('input')) e.preventDefault(); });
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault(), {passive:false});
+// one-time tip: add to home screen for a full-screen app with its own icon
+(function installTip(){
+  if(standalone || ls.get('buzz_install_hidden')) return;
+  $('#installText').innerHTML = isIOS
+    ? 'Tip: tap <b>Share ⬆︎</b> then <b>Add to Home Screen</b> to use the buzzer as an app.'
+    : 'Tip: tap <b>⋮</b> then <b>Add to Home screen</b> to use the buzzer as an app.';
+  $('#install').classList.add('show');
+  $('#installX').onclick = () => { $('#install').classList.remove('show'); ls.set('buzz_install_hidden', '1'); };
+})();
+
 connect();
 showAwake();
 </script>

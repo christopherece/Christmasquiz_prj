@@ -5,6 +5,7 @@ A party game you run from one laptop and a projector or TV. Players use their ow
 - **🏆 Team Quiz Board**: teams pick a category and point value. One hidden tile is worth double.
 - **🎡 Prize Wheel**: spin for prizes, or use it as a raffle with names. A team can spin it with their phone buzzer.
 - **🤔 Emoji Puzzles**: guess the Christmas song or movie from the emojis.
+- **📸 Who's That Kiwi?**: a famous New Zealander's photo is uncovered piece by piece. Buzz when you know who it is.
 - **⏱️ Party Games & Timer**: a big countdown plus ideas for minute-long games.
 - **📱 Phone buzzers**: the first team to buzz gets to answer. Phones stay connected and keep their screens on while playing.
 
@@ -35,6 +36,15 @@ Other ways to start it: run `npm start` (or `node server.js`) in this folder, or
 
 The black window prints a line like `📱 A phone opened the join page` every time a phone connects.
 
+### Use it like an app (optional)
+
+The buzzer behaves like an app: no zooming, no pull-to-refresh, and the screen stays on.
+
+- **Android:** after picking a team, the buzzer goes **full screen** (no browser bars). To get an app icon, tap **⋮ → Add to Home screen**.
+- **iPhone:** tap **Share ⬆︎ → Add to Home Screen**. Opening it from the red ⭐ **Buzzer** icon runs it full screen, like a real app.
+
+The home-screen icon remembers the laptop's address. If you play on a different Wi-Fi next time, scan the new QR code instead.
+
 ## How the quiz plays
 
 1. Click a tile. The question appears.
@@ -52,6 +62,30 @@ The black window prints a line like `📱 A phone opened the join page` every ti
 - The prize shows for **10 seconds**, then closes and the buzzers reopen for the next team.
 - Tick **raffle mode** to remove each winning item after it's drawn.
 
+## How "Who's That Kiwi?" plays
+
+**Add your photos first:** put one photo per person in the **`photos`** folder. The **file name is the answer**:
+
+```
+photos/
+  Richie McCaw.jpg         → "Richie McCaw"
+  02 Lorde.png             → "Lorde" (a number at the start isn't shown)
+  03_Taika_Waititi.webp    → "Taika Waititi" (underscores become spaces)
+```
+
+Then click **🔄 Reload photos** on the game screen. Photos play in a **random order**, shuffled again each time you reload.
+
+**Difficulty:** in **⚙️ Settings → Who's That Kiwi?**, choose how many pieces cover the photo: Easy (12), Normal (20), Hard (30), Very hard (48) or Expert (80). More pieces means each one shows less of the face. Photos in this folder are never uploaded to GitHub. Only use photos you're allowed to show.
+
+**Playing:**
+1. Press **▶ Start** (or **Space**). A new piece of the photo appears **every 3 seconds** and the buzzers open.
+2. The **first team to buzz** pauses the reveal and has **10 seconds** to answer.
+3. The host clicks **✔ Correct** or **✘ Wrong**:
+   - **✔ Correct**: points, the full photo and name for **8 seconds**, then the next photo.
+   - **✘ Wrong**, or no decision within 10 seconds: that team is **out for the rest of this photo** and can buzz again when the next photo starts. The reveal carries on for the other teams. If every team is out, the reveal stops: press **👀 Reveal**.
+4. **The sooner you guess, the more it's worth:** 500 points with almost nothing showing, down to 100 when it's fully uncovered. Wrong answers don't cost points.
+5. **⏸ Pause** stops the reveal (buzzers stay open). **👀 Reveal** (or **Enter**) shows the answer with no points. **◀ / ▶** change photo.
+
 ## Make it your own
 
 Open **⚙️ Settings** on the home screen to change:
@@ -63,6 +97,7 @@ Open **⚙️ Settings** on the home screen to change:
   ```
 - **Emoji puzzles**: one per line, written as `Emojis | Answer`
 - **Wheel prizes**: edit them right next to the wheel
+- **Who's That Kiwi? difficulty**: how many pieces cover each photo
 
 Scores, teams and your edits are saved in the browser, so a page refresh won't lose anything.
 
@@ -72,9 +107,9 @@ Scores, teams and your edits are saved in the browser, so a page refresh won't l
 |---|---|
 | **F** | Full screen |
 | **Esc** | Close the pop-up |
-| **Space** | Spin the wheel |
-| **← / →** | Previous / next emoji puzzle |
-| **Enter** | Reveal the emoji answer |
+| **Space** | Spin the wheel / start or pause the photo |
+| **← / →** | Previous / next emoji puzzle or photo |
+| **Enter** | Reveal the emoji or photo answer |
 
 ## Troubleshooting
 
@@ -104,4 +139,6 @@ Scores, teams and your edits are saved in the browser, so a page refresh won't l
 | `server.js` | Small game server for the phone buzzers (no extra packages needed) |
 | `index.html` | The projector screen with all the games |
 | `play.html` | The phone buzzer page |
+| `photos/` | Your photos for "Who's That Kiwi?" (kept private, not uploaded) |
+| `manifest.webmanifest`, `icons/` | Makes the phone buzzer installable as an app (name, icon, full screen) |
 | `nosleep.min.js` | [NoSleep.js](https://github.com/richtr/NoSleep.js) v0.12.0 (MIT): keeps phone screens on |

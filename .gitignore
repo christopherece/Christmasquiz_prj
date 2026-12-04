@@ -2,3 +2,7 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# your own photos stay private (only the instructions are shared)
+photos/*
+!photos/README.txt

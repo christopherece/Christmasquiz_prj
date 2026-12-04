@@ -15,7 +15,8 @@ const state = {
   open: false,      // are buzzers accepting presses?
   round: 0,         // increments every time buzzers are opened
   buzzes: [],       // [{team, player, ms}] in arrival order
-  mode: '',         // '' = quiz/emoji question, 'wheel' = first buzz spins the wheel
+  mode: '',         // '' = quiz/emoji question, 'wheel' = first buzz spins the wheel, 'photo' = photo puzzle
+  blocked: [],      // photo puzzle: teams locked out until the next photo
   openedAt: 0,
 };
 const clients = new Set(); // {res, role, team}
@@ -35,7 +36,7 @@ function lanAddresses() {
 function publicState() {
   const phones = {};
   for (const c of clients) if (c.role === 'player' && c.team != null) phones[c.team] = (phones[c.team] || 0) + 1;
-  return { teams: state.teams, open: state.open, round: state.round, buzzes: state.buzzes, phones, mode: state.mode || '', answering: state.answering ?? null, steal: !!state.steal };
+  return { teams: state.teams, open: state.open, round: state.round, buzzes: state.buzzes, phones, mode: state.mode || '', answering: state.answering ?? null, steal: !!state.steal, blocked: state.blocked };
 }
 function broadcast() {
   const msg = `data: ${JSON.stringify(publicState())}\n\n`;
@@ -50,6 +51,14 @@ function readBody(req) {
     req.on('data', c => { d += c; if (d.length > 1e5) req.destroy(); });
     req.on('end', () => { try { resolve(JSON.parse(d || '{}')); } catch { resolve({}); } });
   });
+}
+const PHOTO_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' };
+function listPhotos() {
+  try {
+    return fs.readdirSync(path.join(__dirname, 'photos'))
+      .filter(f => PHOTO_TYPES[path.extname(f).toLowerCase()] && !f.startsWith('.'))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  } catch { return []; }
 }
 function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -74,6 +83,20 @@ const server = http.createServer(async (req, res) => {
       return sendFile(res, 'play.html', 'text/html; charset=utf-8');
     }
     if (p === '/nosleep.js') return sendFile(res, 'nosleep.min.js', 'text/javascript; charset=utf-8');
+    // phone app: manifest + icons (fixed list, no path traversal)
+    if (p === '/manifest.webmanifest') return sendFile(res, 'manifest.webmanifest', 'application/manifest+json');
+    const ICONS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+    if (p.startsWith('/icons/') && ICONS.includes(p.slice(7))) return sendFile(res, 'icons/' + p.slice(7), 'image/png');
+    if (p === '/apple-touch-icon.png' || p === '/apple-touch-icon-precomposed.png') return sendFile(res, 'icons/apple-touch-icon.png', 'image/png');
+    if (p === '/favicon.ico') return sendFile(res, 'icons/icon-192.png', 'image/png');
+    // Photo puzzle: list / serve pictures from the photos folder (only files that are actually in the list)
+    if (p === '/api/photos') return json(res, 200, { photos: listPhotos() });
+    if (p.startsWith('/photos/')) {
+      let name = ''; try { name = decodeURIComponent(p.slice(8)); } catch { /* malformed: 404 below */ }
+      const ext = path.extname(name).toLowerCase();
+      if (!listPhotos().includes(name)) { res.writeHead(404); return res.end('Not found'); }
+      return sendFile(res, path.join('photos', name), PHOTO_TYPES[ext]);
+    }
     if (p === '/api/info') {
       const ips = lanAddresses();
       return json(res, 200, {
@@ -105,6 +128,7 @@ const server = http.createServer(async (req, res) => {
       const team = +body.team;
       const player = String(body.player || '').slice(0, 24);
       if (!state.open || !state.teams[team]) return json(res, 200, { ok: false, reason: 'closed' });
+      if (state.blocked.includes(team)) return json(res, 200, { ok: false, reason: 'blocked' });
       if (state.buzzes.some(b => b.team === team)) return json(res, 200, { ok: false, reason: 'already' });
       state.buzzes.push({ team, player, ms: Date.now() - state.openedAt });
       broadcast();
@@ -120,15 +144,19 @@ const server = http.createServer(async (req, res) => {
       // keep:true reopens for teams that haven't buzzed yet (after a wrong answer)
       if (!body.keep || !state.buzzes.length) { state.buzzes = []; state.round++; state.openedAt = Date.now(); }
       state.open = true;
-      state.mode = body.mode === 'wheel' ? 'wheel' : ''; // 'wheel' = first buzz spins the prize wheel
+      // 'wheel' = first buzz spins the prize wheel, 'photo' = photo puzzle
+      state.mode = ['wheel', 'photo'].includes(body.mode) ? body.mode : '';
+      // photo puzzle: teams that answered wrong can't buzz again until the next photo
+      state.blocked = Array.isArray(body.blocked) ? body.blocked.filter(t => Number.isInteger(t) && state.teams[t]) : [];
       state.answering = null;
       state.steal = !!(body.keep && state.buzzes.length); // reopened after a wrong answer
     } else if (p === '/api/lock') {
       state.open = false;
       // quiz: which team now has the 10s to answer (shown on phones)
       state.answering = Number.isInteger(body.answering) && state.teams[body.answering] ? body.answering : null;
+      if (Array.isArray(body.blocked)) state.blocked = body.blocked.filter(t => Number.isInteger(t) && state.teams[t]);
     } else if (p === '/api/clear') {
-      state.open = false; state.buzzes = []; state.mode = ''; state.answering = null; state.steal = false;
+      state.open = false; state.buzzes = []; state.mode = ''; state.answering = null; state.steal = false; state.blocked = [];
     } else return json(res, 404, { ok: false });
     broadcast();
     return json(res, 200, { ok: true });
