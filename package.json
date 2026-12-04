@@ -1,0 +1,9 @@
+{
+  "name": "christmas-game-night",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Christmas quiz board, prize wheel, emoji puzzles and phone buzzers",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

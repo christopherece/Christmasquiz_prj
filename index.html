@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Christmas Game Night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--red:#d62839;--red2:#9e1b2a;--green:#1f7a4d;--green2:#145236;--gold:#f6c945;--gold2:#b8901c;--ink:#fdf8ef;--muted:#c3cfda;--bg1:#0a1828;--bg2:#143552;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Poppins,system-ui,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg1) radial-gradient(ellipse at top,var(--bg2),var(--bg1) 70%) fixed;overflow-x:hidden}
+#snow,#confetti{position:fixed;inset:0;pointer-events:none}
+#snow{z-index:0}#confetti{z-index:200}
+.festive,h1,h2{font-family:"Mountains of Christmas",Poppins,cursive}
+header{position:relative;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.25)}
+header h1{margin:0;font-size:clamp(26px,3.4vw,44px);color:var(--gold);cursor:pointer;flex:1;line-height:1.1;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+main{position:relative;z-index:1;padding:20px 16px 40px;max-width:1400px;margin:0 auto}
+.screen{display:none}.screen.active{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 18px;cursor:pointer;color:#fff;background:var(--green);box-shadow:0 3px 0 var(--green2);transition:transform .08s,filter .15s}
+.btn:hover{filter:brightness(1.1)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--green2)}
+.btn.red{background:var(--red);box-shadow:0 3px 0 var(--red2)}
+.btn.gold{background:var(--gold);color:#3a2a00;box-shadow:0 3px 0 var(--gold2)}
+.btn.ghost{background:var(--card);box-shadow:none;border:1px solid var(--line)}
+.btn.sm{padding:6px 12px;font-size:14px;border-radius:9px}
+.btn.big{padding:16px 34px;font-size:22px;border-radius:16px}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.center{justify-content:center;text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+h2{font-size:clamp(30px,4vw,48px);margin:0 0 14px;color:var(--gold)}
+.muted{color:var(--muted)}
+input,textarea{font:inherit;color:var(--ink);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+textarea{width:100%;min-height:260px;font-family:Consolas,monospace;font-size:14px;line-height:1.5}
+label{cursor:pointer}
+
+/* Home */
+.hero{text-align:center;margin:10px 0 26px}
+.hero h2{font-size:clamp(40px,6vw,80px);margin:0}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.game{cursor:pointer;text-align:center;padding:26px 18px;border-radius:22px;border:2px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));transition:transform .15s,border-color .15s}
+.game:hover{transform:translateY(-4px) rotate(-.5deg);border-color:var(--gold)}
+.game .ico{font-size:64px}
+.game h3{margin:8px 0 6px;font-size:22px}
+.game p{margin:0;color:var(--muted);font-size:14px}
+
+/* Teams */
+.teamrow{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.teamrow input{flex:1;font-size:18px}
+.dot{width:20px;height:20px;border-radius:50%;flex:none;border:2px solid #fff}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:18px}
+.team{border-radius:16px;padding:10px 12px;text-align:center;background:linear-gradient(180deg,var(--c),rgba(0,0,0,.35));border:2px solid rgba(255,255,255,.35)}
+.team .tn{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .ts{font-size:clamp(28px,3vw,42px);font-weight:800;line-height:1.1}
+.team .ts.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.35);color:var(--gold)}}
+.tadj{display:flex;gap:6px;justify-content:center;margin-top:4px}
+.tadj button{font:inherit;font-size:12px;border:0;border-radius:6px;padding:2px 8px;background:rgba(0,0,0,.35);color:#fff;cursor:pointer}
+
+/* Board */
+.boardwrap{overflow-x:auto}
+.board{display:grid;gap:10px;grid-template-columns:repeat(var(--cols),minmax(120px,1fr))}
+.cat{background:var(--red);border-radius:12px;padding:12px 8px;text-align:center;font-weight:800;font-size:clamp(14px,1.4vw,20px);display:flex;align-items:center;justify-content:center;min-height:70px;box-shadow:0 4px 0 var(--red2);text-transform:uppercase;letter-spacing:.5px}
+.tile{font:inherit;border:0;cursor:pointer;border-radius:12px;min-height:clamp(64px,10vh,110px);background:linear-gradient(180deg,var(--green),var(--green2));color:var(--gold);font-size:clamp(24px,3vw,44px);font-weight:800;box-shadow:0 4px 0 #0b3322;transition:transform .12s}
+.tile:hover{transform:scale(1.04)}
+.tile.used{background:rgba(255,255,255,.05);color:rgba(255,255,255,.18);box-shadow:none}
+.tile.empty{visibility:hidden}
+
+/* Modals */
+.modal{position:fixed;inset:0;z-index:100;background:rgba(3,10,20,.82);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex;animation:fade .25s}
+.panel{position:relative;width:min(1000px,100%);max-height:94vh;overflow:auto;background:linear-gradient(170deg,#173d5c,#0d2236);border:3px solid var(--gold);border-radius:24px;padding:24px 28px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.x{position:absolute;top:10px;right:14px;background:none;border:0;color:#fff;font-size:30px;cursor:pointer;opacity:.7}
+.qhead{display:flex;gap:14px;align-items:center;font-weight:800;font-size:20px;color:var(--gold);text-transform:uppercase;padding-right:40px}
+.qhead .pts{background:var(--red);color:#fff;border-radius:10px;padding:2px 12px}
+.bonus{display:none;margin:14px 0 0;text-align:center;font-size:28px;font-weight:800;color:#3a2a00;background:var(--gold);border-radius:12px;padding:8px;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.03)}}
+.qtext{font-size:clamp(24px,3.4vw,46px);font-weight:600;text-align:center;margin:26px 0;line-height:1.3}
+.ans{text-align:center;font-size:clamp(26px,3.6vw,48px);font-weight:800;color:var(--gold);margin:0 0 20px;animation:pop .4s}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}}
+.hidden{display:none!important}
+.timer{display:flex;align-items:center;gap:14px;margin:6px 0 18px}
+.bar{flex:1;height:14px;background:rgba(255,255,255,.12);border-radius:8px;overflow:hidden}
+.bar>div{height:100%;width:100%;background:var(--green);transition:width .1s linear,background .3s}
+.tnum{font-size:30px;font-weight:800;min-width:56px;text-align:right}
+.award{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:16px}
+.award .aw{display:flex;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.35)}
+.award .aw button{font:inherit;border:0;color:#fff;cursor:pointer;padding:10px}
+.award .aw .plus{flex:1;background:var(--c);font-weight:600;text-align:left}
+.award .aw .minus{background:rgba(0,0,0,.4)}
+.winbig{font-size:clamp(34px,5vw,64px);color:var(--gold);text-align:center;margin:8px 0}
+.rank{display:flex;justify-content:space-between;font-size:22px;padding:8px 14px;border-radius:10px;background:var(--card);margin:6px 0}
+
+/* Wheel */
+.wheelgrid{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+.wheelbox{position:relative;width:min(100%,78vh);margin:0 auto}
+#wheelCanvas{width:100%;height:auto;display:block;cursor:pointer;filter:drop-shadow(0 10px 30px rgba(0,0,0,.5))}
+.pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:24px solid transparent;border-right:24px solid transparent;border-top:50px solid var(--red);filter:drop-shadow(0 3px 2px rgba(0,0,0,.5));z-index:2;transform-origin:50% 0}
+.pointer.wig{animation:wig .12s}
+@keyframes wig{50%{transform:translateX(-50%) rotate(-14deg)}}
+.wheelbox .spinbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:17%;aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:var(--red);color:#fff;font:800 clamp(14px,2vw,24px) Poppins,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.wheelside textarea{min-height:300px}
+
+/* Emoji */
+.emoji{font-size:clamp(70px,13vw,170px);text-align:center;margin:20px 0;letter-spacing:8px;line-height:1.2}
+.ecount{text-align:center;color:var(--muted);font-weight:600}
+
+/* Timer */
+.bigtime{font-size:clamp(90px,20vw,240px);font-weight:800;text-align:center;line-height:1;margin:10px 0;font-variant-numeric:tabular-nums}
+.bigtime.warn{color:var(--red);animation:pulse .5s infinite}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:24px}
+.idea{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.idea b{color:var(--gold)}
+
+/* Phone buzzers */
+.buzzpanel{margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.28);border:1px dashed var(--line)}
+.bstat{font-weight:700;margin-right:auto}
+.blist{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;min-height:10px}
+.bz{padding:8px 14px;border-radius:10px;background:var(--c);font-weight:700;border:2px solid rgba(255,255,255,.4)}
+.bz small{font-weight:400;opacity:.85}
+.bz.first{font-size:26px;border-color:var(--gold);box-shadow:0 0 22px var(--gold);animation:pop .4s}
+.aw.first{outline:4px solid var(--gold);box-shadow:0 0 18px var(--gold)}
+#qModal.qz .timer,#qModal.qz #qTimerBtn{display:none}
+.joinbox{display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:center}
+#qr{background:#fff;padding:6px;border-radius:12px;line-height:0}
+.joinurl{font-size:clamp(20px,2.6vw,32px);font-weight:800;color:var(--gold);word-break:break-all}
+@media (max-width:800px){.wheelgrid{grid-template-columns:1fr}header{padding:10px 16px}.panel{padding:20px 16px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<canvas id="confetti"></canvas>
+
+<header>
+  <h1 id="eventTitle" data-go="home" title="Home">🎄 Christmas Game Night</h1>
+  <button class="btn gold sm hidden" id="phonesBtn" title="Connect phones as buzzers">📱 Phones <span id="phoneCount"></span></button>
+  <button class="btn ghost sm" data-go="home">🏠 Home</button>
+  <button class="btn ghost sm" id="soundBtn" title="Sound on/off">🔊</button>
+  <button class="btn ghost sm" id="fsBtn" title="Fullscreen (F)">⛶</button>
+</header>
+
+<main>
+<!-- HOME -->
+<section class="screen active" id="home">
+  <div class="hero">
+    <h2 id="heroTitle">Merry Christmas!</h2>
+    <p class="muted">Pick a game to play</p>
+  </div>
+  <div class="games">
+    <div class="game" data-go="setup"><div class="ico">🏆</div><h3>Team Quiz Board</h3><p>Teams choose a category and point value. One hidden tile is worth double.</p></div>
+    <div class="game" data-go="wheel"><div class="ico">🎡</div><h3>Prize Wheel</h3><p>Spin for prizes or use it as a raffle with names.</p></div>
+    <div class="game" data-go="emoji"><div class="ico">🤔</div><h3>Emoji Puzzles</h3><p>Guess the Christmas song or movie from the emojis.</p></div>
+    <div class="game" data-go="timer"><div class="ico">⏱️</div><h3>Party Games &amp; Timer</h3><p>A big countdown plus ideas for minute-long physical games.</p></div>
+    <div class="game" data-go="settings"><div class="ico">⚙️</div><h3>Settings</h3><p>Edit the questions, emoji puzzles, event title and timers.</p></div>
+  </div>
+</section>
+
+<!-- QUIZ SETUP -->
+<section class="screen" id="setup">
+  <h2>🏆 Team Quiz — Teams</h2>
+  <div class="card" style="max-width:720px">
+    <div id="teamList"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" id="addTeam">➕ Add team</button>
+      <span class="muted" style="font-size:14px">Up to 8 teams. Names save automatically.</span>
+    </div>
+  </div>
+  <div class="row" style="margin-top:20px">
+    <button class="btn big" data-go="board">▶ Go to the board</button>
+    <button class="btn red" id="newGame">🔄 New game (reset scores &amp; board)</button>
+  </div>
+</section>
+
+<!-- QUIZ BOARD -->
+<section class="screen" id="board">
+  <div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <h2 style="margin:0">🏆 Team Quiz</h2>
+    <div class="row">
+      <button class="btn ghost sm" data-go="setup">👥 Teams</button>
+      <button class="btn gold" id="showWinner">👑 Show winner</button>
+    </div>
+  </div>
+  <div class="boardwrap"><div class="board" id="boardGrid"></div></div>
+  <div class="scores" id="boardScores"></div>
+</section>
+
+<!-- WHEEL -->
+<section class="screen" id="wheel">
+  <h2>🎡 Prize Wheel</h2>
+  <div class="wheelgrid">
+    <div class="wheelbox">
+      <div class="pointer" id="pointer"></div>
+      <canvas id="wheelCanvas" width="800" height="800"></canvas>
+      <button class="spinbtn" id="spinBtn">SPIN</button>
+    </div>
+    <div>
+    <div class="buzzpanel hidden" id="wBuzz" style="margin:0 0 14px"></div>
+    <div class="card wheelside">
+      <b>Items on the wheel</b> <span class="muted" style="font-size:13px">(one per line, prizes or names)</span>
+      <textarea id="prizeText" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" id="prizeSave">✔ Update wheel</button>
+        <button class="btn ghost sm" id="prizeReset">Reset to defaults</button>
+      </div>
+      <label class="row" style="margin-top:12px;gap:8px"><input type="checkbox" id="removeWin"> Remove the winning item after each spin (raffle mode)</label>
+      <p class="muted" style="font-size:13px;margin-bottom:0">Tip: press <b>Space</b> or click the wheel to spin, or use <b>🔔 Let a phone spin</b> so the first team to buzz spins it.</p>
+    </div>
+    </div>
+  </div>
+</section>
+
+<!-- EMOJI -->
+<section class="screen" id="emoji">
+  <h2>🤔 Emoji Puzzles</h2>
+  <div class="card">
+    <div class="ecount" id="eCount"></div>
+    <div class="emoji" id="eEmoji"></div>
+    <div class="ans hidden" id="eAns"></div>
+    <div class="row center" style="justify-content:center">
+      <button class="btn ghost" id="ePrev">◀ Prev</button>
+      <button class="btn gold big" id="eReveal">👀 Reveal</button>
+      <button class="btn ghost" id="eNext">Next ▶</button>
+      <button class="btn ghost sm" id="eShuffle">🔀 Shuffle</button>
+    </div>
+    <div class="buzzpanel hidden" id="eBuzz"></div>
+    <p class="muted center" style="text-align:center;margin:18px 0 6px">Award points to the team that guessed it (the scores are shared with the Team Quiz):</p>
+    <div class="award" id="eAward"></div>
+  </div>
+  <div class="scores" id="emojiScores"></div>
+</section>
+
+<!-- TIMER -->
+<section class="screen" id="timer">
+  <h2>⏱️ Party Games &amp; Timer</h2>
+  <div class="card">
+    <div class="bigtime" id="tBig">1:00</div>
+    <div class="row" style="justify-content:center">
+      <button class="btn ghost sm" data-t="10">10s</button>
+      <button class="btn ghost sm" data-t="30">30s</button>
+      <button class="btn ghost sm" data-t="60">1 min</button>
+      <button class="btn ghost sm" data-t="90">1:30</button>
+      <button class="btn ghost sm" data-t="120">2 min</button>
+      <button class="btn ghost sm" data-t="300">5 min</button>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <button class="btn big" id="tStart">▶ Start</button>
+      <button class="btn red big" id="tReset">↺ Reset</button>
+    </div>
+  </div>
+  <h2 style="margin-top:28px;font-size:34px">🎅 Party game ideas (1 minute each)</h2>
+  <div class="ideas">
+    <div class="idea"><b>🍬 Candy Cane Hook</b><br>Hold a candy cane in your mouth and use it to hook as many other candy canes off the table as you can.</div>
+    <div class="idea"><b>⛄ Snowball Toss</b><br>Toss cotton balls or marshmallows into a cup across the room. The team with the most in the cup wins.</div>
+    <div class="idea"><b>🎁 Oven-Mitt Unwrap</b><br>Unwrap a heavily taped gift box while wearing oven mitts. Put a prize inside.</div>
+    <div class="idea"><b>🎄 Cup Tree Stack</b><br>Build a pyramid "Christmas tree" from 21 plastic cups, then knock it back down.</div>
+    <div class="idea"><b>🔔 Jingle Shake</b><br>Tie a tissue box with jingle bells or ping-pong balls to your waist and shake them all out without using your hands.</div>
+    <div class="idea"><b>🧻 Wrap the Snowman</b><br>Teams wrap one teammate in toilet paper to make the best snowman. The crowd votes for the winner.</div>
+    <div class="idea"><b>🎭 Christmas Charades</b><br>Act out a Christmas movie or carol. Your team has 1 minute to guess.</div>
+    <div class="idea"><b>🎨 Draw It!</b><br>One player draws a Christmas word on a whiteboard while their team guesses. No letters allowed.</div>
+    <div class="idea"><b>🥄 Ornament Relay</b><br>Carry an unbreakable ornament on a spoon held in your mouth, then pass it to the next teammate.</div>
+    <div class="idea"><b>🎶 Hum That Carol</b><br>One player hums a carol (no words) and their team names it.</div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="screen" id="settings">
+  <h2>⚙️ Settings</h2>
+  <div class="card" style="margin-bottom:16px">
+    <div class="row">
+      <label>Event title <input id="sTitle" style="min-width:300px"></label>
+      <label>Seconds per quiz question <input id="sQTime" type="number" min="5" max="300" style="width:90px"></label>
+      <button class="btn sm" id="sSaveGen">✔ Save</button>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <b>Quiz questions</b><br>
+    <span class="muted" style="font-size:14px">One question per line: <code>Category | Points | Question | Answer</code>. Lines starting with # are ignored. Categories appear in the order they first show up. Saving resets which tiles have been used.</span>
+    <textarea id="sQuiz" spellcheck="false" style="min-height:380px;margin-top:8px"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn sm" id="sSaveQuiz">✔ Save questions</button><button class="btn ghost sm" id="sResetQuiz">Reset to defaults</button></div>
+  </div>
+  <div class="card">
+    <b>Emoji puzzles</b><br>
+    <span class="muted" style="font-size:14px">One per line: <code>Emojis | Answer</code></span>
+    <textarea id="sEmoji" spellcheck="false" style="margin-top:8px"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn sm" id="sSaveEmoji">✔ Save puzzles</button><button class="btn ghost sm" id="sResetEmoji">Reset to defaults</button></div>
+  </div>
+</section>
+</main>
+
+<!-- Question modal -->
+<div class="modal" id="qModal">
+  <div class="panel">
+    <button class="x" data-close>×</button>
+    <div class="qhead"><span id="qCat"></span><span class="pts" id="qPts"></span></div>
+    <div class="bonus" id="qBonus">🎁 BONUS TILE: DOUBLE POINTS! 🎁</div>
+    <div class="qtext" id="qText"></div>
+    <div class="ans hidden" id="qAns"></div>
+    <div class="timer"><div class="bar"><div id="qBar"></div></div><div class="tnum" id="qNum"></div></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="qTimerBtn">▶ Start timer</button>
+      <button class="btn gold" id="qReveal">👀 Reveal answer</button>
+      <button class="btn ghost" id="qNobody">🙅 Nobody got it</button>
+    </div>
+    <div class="buzzpanel hidden" id="qBuzz"></div>
+    <div class="award" id="qAward"></div>
+  </div>
+</div>
+
+<!-- Generic modal -->
+<div class="modal" id="mModal"><div class="panel" style="width:min(700px,100%)"><button class="x" data-close>×</button><div id="mBody"></div></div></div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('xmasgame_'+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('xmasgame_'+k, JSON.stringify(v)); }catch(e){} }
+};
+const COL = ['#d62839','#1f9d5c','#2b6cb0','#c77d0a','#8e44ad','#16a2a8','#d6336c','#6b7a1f'];
+const mod = (a, n) => ((a % n) + n) % n;
+
+/* ---------- defaults ---------- */
+const DEFAULT_QUIZ = `# Category | Points | Question | Answer
+Around the World | 100 | In which country did the tradition of the decorated Christmas tree begin? | Germany
+Around the World | 200 | What is the star-shaped Christmas lantern of the Philippines called? | Parol
+Around the World | 300 | What is the name of the series of nine dawn Masses before Christmas in the Philippines? | Simbang Gabi
+Around the World | 400 | Which country sends London a giant Christmas tree every year for Trafalgar Square? | Norway
+Around the World | 500 | In Italian folklore, what is the name of the kind witch who brings gifts on the eve of Epiphany? | La Befana
+Christmas Movies | 100 | In "Home Alone", which city does Kevin's family fly to without him? | Paris
+Christmas Movies | 200 | What is the name of Will Ferrell's character in the movie "Elf"? | Buddy
+Christmas Movies | 300 | What is the name of the Grinch's loyal dog? | Max
+Christmas Movies | 400 | In "Home Alone 2", which city is Kevin lost in? | New York City
+Christmas Movies | 500 | In "A Christmas Carol", what is the name of Scrooge's late business partner? | Jacob Marley
+Santa & Reindeer | 100 | Which reindeer has a shiny red nose? | Rudolph
+Santa & Reindeer | 200 | What vegetable do children traditionally leave out for Santa's reindeer? | Carrots
+Santa & Reindeer | 300 | Counting Rudolph, how many reindeer pull Santa's sleigh? | 9
+Santa & Reindeer | 400 | Santa Claus is based on which 4th-century saint? | Saint Nicholas
+Santa & Reindeer | 500 | Saint Nicholas was a bishop in Myra. In which present-day country is Myra? | Turkey
+Food & Treats | 100 | What red-and-white striped candy is shaped like a shepherd's hook? | Candy cane
+Food & Treats | 200 | What creamy holiday drink is made with milk, sugar and eggs? | Eggnog
+Food & Treats | 300 | What purple Filipino rice cake is steamed in bamboo tubes and sold outside churches at Christmas? | Puto bumbong
+Food & Treats | 400 | Which British Christmas dessert is often set alight with brandy before serving? | Christmas pudding (plum pudding)
+Food & Treats | 500 | Panettone, the tall Christmas fruit bread, originally comes from which Italian city? | Milan
+Carols & Songs | 100 | Which Mariah Carey hit is one of the best-selling Christmas songs ever? | All I Want for Christmas Is You
+Carols & Songs | 200 | In "The Twelve Days of Christmas", what is the gift on the first day? | A partridge in a pear tree
+Carols & Songs | 300 | Which carol was first performed in 1818 in Oberndorf, Austria? | Silent Night
+Carols & Songs | 400 | Which singer's 1942 recording of "White Christmas" became one of the best-selling singles of all time? | Bing Crosby
+Carols & Songs | 500 | In "The Twelve Days of Christmas", how many gifts are given in total across all 12 days? | 364`;
+
+const DEFAULT_EMOJI = `🏠👦✈️😱 | Home Alone
+🦌🔴👃 | Rudolph the Red-Nosed Reindeer
+🔔🔔🔔 | Jingle Bells
+⚪🎄 | White Christmas
+🤫🌙 | Silent Night
+🧝‍♂️🎅🏙️ | Elf
+💚😠🎄 | How the Grinch Stole Christmas
+🚂❄️🎅 | The Polar Express
+🎅🏃‍♂️🏘️ | Santa Claus Is Coming to Town
+⛄🎩✨ | Frosty the Snowman
+🎸🎄💃 | Rockin' Around the Christmas Tree
+👻👻👻💰👴 | A Christmas Carol
+🔔🎸🪨 | Jingle Bell Rock
+1️⃣2️⃣📅🎄 | The Twelve Days of Christmas
+👼🎺👂 | Hark! The Herald Angels Sing
+⭐👑👑👑 | We Three Kings
+🌍😊 | Joy to the World
+👦🥁 | The Little Drummer Boy
+👀👩💋🎅 | I Saw Mommy Kissing Santa Claus
+🌰🔥 | The Christmas Song (Chestnuts Roasting on an Open Fire)`;
+
+const DEFAULT_PRIZES = ['🎁 Mystery Gift','💵 Cash Prize','🍫 Chocolate Box','☕ Coffee Mug','🎟️ Gift Voucher','🔁 Spin Again','🧺 Christmas Hamper','😅 Better Luck Next Time','🎧 Earphones','🍪 Cookie Jar'];
+const DEFAULT_TEAMS = ['Team Rudolph','Team Frosty','Team Elves','Team Gingerbread'];
+
+/* ---------- state ---------- */
+const S = {
+  title: store.get('title','🎄 Christmas Game Night'),
+  qTime: store.get('qTime',30),
+  quizText: store.get('quizText',DEFAULT_QUIZ),
+  emojiText: store.get('emojiText',DEFAULT_EMOJI),
+  prizes: store.get('prizes',DEFAULT_PRIZES),
+  teams: store.get('teams',DEFAULT_TEAMS.map(n=>({name:n,score:0}))),
+  used: store.get('used',{}),
+  bonus: store.get('bonus',null),
+  removeWin: store.get('removeWin',false),
+};
+let save = (...keys) => keys.forEach(k => store.set(k, S[k]));
+
+function parseQuiz(text){
+  const cats = [], map = {};
+  text.split(/\r?\n/).forEach(line => {
+    line = line.trim(); if(!line || line.startsWith('#')) return;
+    const p = line.split('|').map(s=>s.trim()); if(p.length < 4) return;
+    const [cat, pts, q, ...a] = p; const n = parseInt(pts,10); if(!cat || isNaN(n)) return;
+    if(!map[cat]){ map[cat] = {cat, qs:[]}; cats.push(map[cat]); }
+    map[cat].qs.push({p:n, q, a:a.join(' | ')});
+  });
+  cats.forEach(c => c.qs.sort((x,y)=>x.p-y.p));
+  return cats;
+}
+function parseEmoji(text){
+  return text.split(/\r?\n/).map(l=>l.trim()).filter(l=>l && !l.startsWith('#') && l.includes('|'))
+    .map(l=>{ const i=l.indexOf('|'); return {e:l.slice(0,i).trim(), a:l.slice(i+1).trim()}; });
+}
+let QUIZ = parseQuiz(S.quizText);
+let EMOJI = parseEmoji(S.emojiText);
+
+/* ---------- sound ---------- */
+const sfx = {
+  on: store.get('sound', true), ctx:null,
+  c(){ if(!this.ctx){ try{ this.ctx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(this.ctx && this.ctx.state==='suspended') this.ctx.resume(); return this.ctx; },
+  tone(f,d,type='sine',v=.15,delay=0){ if(!this.on) return; const c=this.c(); if(!c) return; const t=c.currentTime+delay;
+    const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.value=f;
+    g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(c.destination); o.start(t); o.stop(t+d+.05); },
+  tick(){ this.tone(1500,.035,'square',.04); },
+  good(){ [523,659,784,1047].forEach((f,i)=>this.tone(f,.3,'triangle',.18,i*.09)); },
+  bad(){ this.tone(196,.5,'sawtooth',.1); this.tone(185,.5,'sawtooth',.08,.05); },
+  beep(){ this.tone(880,.12,'square',.07); },
+  buzz(){ this.tone(330,.45,'square',.13); this.tone(415,.45,'square',.1); },
+  horn(){ this.tone(440,.8,'sawtooth',.1); this.tone(554,.8,'sawtooth',.08); this.tone(659,.8,'sawtooth',.08); },
+  bells(){ [1319,1568,1319,1175,1319,1568,1760].forEach((f,i)=>this.tone(f,.4,'sine',.12,i*.11)); },
+  fanfare(){ [[523,0],[523,.15],[523,.3],[659,.45],[784,.75],[659,.95],[784,1.1],[1047,1.3]].forEach(([f,t])=>this.tone(f,.35,'triangle',.18,t)); }
+};
+function updateSoundBtn(){ $('#soundBtn').textContent = sfx.on ? '🔊' : '🔇'; }
+$('#soundBtn').onclick = () => { sfx.on = !sfx.on; store.set('sound', sfx.on); updateSoundBtn(); };
+updateSoundBtn();
+$('#fsBtn').onclick = toggleFS;
+function toggleFS(){ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+
+/* ---------- snow ---------- */
+const sn = $('#snow'), sx = sn.getContext('2d'); let flakes = [];
+function sizeSnow(){ sn.width=innerWidth; sn.height=innerHeight;
+  flakes = Array.from({length:Math.round(innerWidth/14)},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2.6+.7,s:Math.random()*.7+.25,d:Math.random()*6.28})); }
+function snow(){ sx.clearRect(0,0,sn.width,sn.height); sx.fillStyle='rgba(255,255,255,.75)';
+  for(const f of flakes){ f.y+=f.s; f.d+=.01; f.x+=Math.sin(f.d)*.35; if(f.y>sn.height+5){ f.y=-5; f.x=Math.random()*sn.width; }
+    sx.beginPath(); sx.arc(f.x,f.y,f.r,0,6.283); sx.fill(); }
+  requestAnimationFrame(snow); }
+addEventListener('resize', sizeSnow); sizeSnow();
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches) snow();
+
+/* ---------- confetti ---------- */
+const cf = $('#confetti'), cx = cf.getContext('2d'); let parts = [], cfRun = false;
+function confetti(n=200){
+  cf.width=innerWidth; cf.height=innerHeight;
+  const cols=['#d62839','#f6c945','#1f9d5c','#ffffff','#2b6cb0'];
+  for(let i=0;i<n;i++) parts.push({x:innerWidth*(.2+Math.random()*.6),y:innerHeight*.45,vx:(Math.random()-.5)*18,vy:-Math.random()*16-5,s:6+Math.random()*7,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[i%cols.length]});
+  if(!cfRun){ cfRun=true; requestAnimationFrame(cfLoop); }
+}
+function cfLoop(){ cx.clearRect(0,0,cf.width,cf.height);
+  parts = parts.filter(p=>p.y<cf.height+30);
+  for(const p of parts){ p.vy+=.35; p.vx*=.99; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr;
+    cx.save(); cx.translate(p.x,p.y); cx.rotate(p.r); cx.fillStyle=p.c; cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); cx.restore(); }
+  if(parts.length) requestAnimationFrame(cfLoop); else { cfRun=false; cx.clearRect(0,0,cf.width,cf.height); } }
+
+/* ---------- timer factory ---------- */
+function makeTimer(render, onEnd){
+  let total=30, left=30, endAt=0, id=null, lastShown=null;
+  const t = {
+    get running(){ return !!id; }, get left(){ return left; },
+    set(s){ t.stop(); total=left=s; lastShown=null; render(left,total); },
+    start(){ if(id || left<=0) return; endAt=Date.now()+left*1000;
+      id=setInterval(()=>{ left=Math.max(0,(endAt-Date.now())/1000); const sh=Math.ceil(left);
+        if(sh!==lastShown){ lastShown=sh; if(sh<=5 && sh>0) sfx.beep(); }
+        render(left,total); if(left<=0){ t.stop(); onEnd(); } },100); },
+    stop(){ clearInterval(id); id=null; },
+    reset(){ t.set(total); }
+  };
+  return t;
+}
+const fmt = s => { s=Math.ceil(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+
+/* ---------- navigation ---------- */
+const renderers = {};
+function go(id){
+  $$('.screen').forEach(s=>s.classList.toggle('active', s.id===id));
+  renderers[id]?.(); scrollTo(0,0);
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if(g){ go(g.dataset.go); return; }
+  if(e.target.matches('[data-close]')) closeModals();
+  if(e.target.classList.contains('modal')) closeModals();
+  const adj = e.target.closest('[data-adj]');
+  if(adj){ addScore(+adj.dataset.adj, +adj.dataset.v); }
+});
+function closeModals(){ $$('.modal').forEach(m=>m.classList.remove('open')); qTimer.stop(); if(pendingRemove!=null) applyRemove(); }
+function openModal(html){ $('#mBody').innerHTML = html; $('#mModal').classList.add('open'); }
+
+/* ---------- title ---------- */
+function applyTitle(){ $('#eventTitle').textContent = S.title; document.title = S.title.replace(/^[^\w]+/,'') || 'Christmas Game Night'; }
+applyTitle();
+
+/* ---------- teams & scores ---------- */
+function addScore(i, v){
+  if(!S.teams[i]) return; S.teams[i].score += v; save('teams');
+  renderAllScores(i);
+}
+function renderScores(el, bumpI){
+  const max = Math.max(...S.teams.map(t=>t.score));
+  el.innerHTML = S.teams.map((t,i)=>`<div class="team" style="--c:${COL[i%COL.length]}">
+    <div class="tn">${t.score===max && max>0 ? '👑 ' : ''}${esc(t.name)}</div>
+    <div class="ts ${i===bumpI?'bump':''}">${t.score}</div>
+    <div class="tadj"><button data-adj="${i}" data-v="-50">−50</button><button data-adj="${i}" data-v="50">+50</button></div></div>`).join('');
+}
+function renderAllScores(bumpI){ renderScores($('#boardScores'), bumpI); renderScores($('#emojiScores'), bumpI); }
+
+renderers.setup = () => {
+  $('#teamList').innerHTML = S.teams.map((t,i)=>`<div class="teamrow">
+    <span class="dot" style="background:${COL[i%COL.length]}"></span>
+    <input value="${esc(t.name)}" data-team="${i}" maxlength="30">
+    <span class="muted" style="min-width:70px;text-align:right">${t.score} pts</span>
+    <button class="btn sm red" data-del="${i}" title="Remove team" ${S.teams.length<2?'disabled':''}>✕</button></div>`).join('');
+  $('#addTeam').disabled = S.teams.length >= 8;
+};
+$('#teamList').addEventListener('input', e => { const i=e.target.dataset.team; if(i!=null){ S.teams[i].name = e.target.value || `Team ${+i+1}`; save('teams'); } });
+$('#teamList').addEventListener('click', e => { const i=e.target.dataset.del; if(i!=null && S.teams.length>1){ S.teams.splice(i,1); save('teams'); renderers.setup(); } });
+$('#addTeam').onclick = () => { if(S.teams.length<8){ S.teams.push({name:`Team ${S.teams.length+1}`,score:0}); save('teams'); renderers.setup(); $$('#teamList input').pop().select(); } };
+$('#newGame').onclick = () => {
+  if(!confirm('Start a new game? All scores and used tiles will be reset.')) return;
+  S.teams.forEach(t=>t.score=0); S.used={}; pickBonus(); save('teams','used'); renderers.setup(); sfx.bells();
+};
+function pickBonus(){
+  const keys=[]; QUIZ.forEach((c,ci)=>c.qs.forEach((q,qi)=>keys.push(ci+'-'+qi)));
+  S.bonus = keys.length ? keys[Math.floor(Math.random()*keys.length)] : null; save('bonus');
+}
+if(S.bonus==null) pickBonus();
+
+/* ---------- board ---------- */
+renderers.board = () => {
+  const g = $('#boardGrid'); g.style.setProperty('--cols', QUIZ.length || 1);
+  const rows = Math.max(0, ...QUIZ.map(c=>c.qs.length));
+  let h = QUIZ.map(c=>`<div class="cat">${esc(c.cat)}</div>`).join('');
+  for(let r=0;r<rows;r++) QUIZ.forEach((c,ci)=>{ const q=c.qs[r];
+    h += q ? `<button class="tile ${S.used[ci+'-'+r]?'used':''}" data-tile="${ci}-${r}">${q.p}</button>` : `<div class="tile empty"></div>`; });
+  g.innerHTML = h || '<p class="muted">No questions yet. Add some in Settings.</p>';
+  renderAllScores();
+};
+$('#boardGrid').addEventListener('click', e => {
+  const t = e.target.closest('[data-tile]'); if(!t) return;
+  const key = t.dataset.tile;
+  if(S.used[key] && !confirm('This question was already played. Open it again?')) return;
+  openQuestion(key);
+});
+
+let curQ = null;
+const qTimer = makeTimer((left,total)=>{
+  $('#qNum').textContent = Math.ceil(left);
+  const bar = $('#qBar'); bar.style.width = (left/total*100)+'%';
+  bar.style.background = left<=5 ? 'var(--red)' : left<=total/2 ? 'var(--gold)' : 'var(--green)';
+}, ()=>{ sfx.horn(); $('#qTimerBtn').textContent='⏰ Time\'s up!'; });
+
+function openQuestion(key){
+  const [ci,qi] = key.split('-').map(Number); const c = QUIZ[ci], q = c.qs[qi];
+  const isBonus = key === S.bonus; const pts = q.p * (isBonus?2:1);
+  curQ = {key, pts};
+  $('#qCat').textContent = c.cat; $('#qPts').textContent = pts + ' pts';
+  $('#qBonus').style.display = isBonus ? 'block' : 'none';
+  $('#qText').textContent = q.q; $('#qAns').textContent = '✨ ' + q.a; $('#qAns').classList.add('hidden');
+  $('#qReveal').disabled = false; $('#qNobody').disabled = false;
+  $('#qAward').innerHTML = S.teams.map((t,i)=>`<div class="aw" style="--c:${COL[i%COL.length]}">
+    <button class="plus" data-aw="${i}">✔ ${esc(t.name)} +${pts}</button>
+    <button class="minus" data-pen="${i}" title="Wrong answer: −${pts}">✘</button></div>`).join('');
+  qTimer.set(S.qTime); $('#qTimerBtn').textContent = '▶ Start timer';
+  $('#qModal').classList.add('open');
+  if(isBonus) sfx.bells();
+}
+$('#qTimerBtn').onclick = () => {
+  if(qTimer.left<=0){ qTimer.reset(); }
+  if(qTimer.running){ qTimer.stop(); $('#qTimerBtn').textContent='▶ Resume'; }
+  else { qTimer.start(); $('#qTimerBtn').textContent='⏸ Pause'; }
+};
+$('#qReveal').onclick = () => { qTimer.stop(); $('#qAns').classList.remove('hidden'); $('#qReveal').disabled = true; $('#qTimerBtn').textContent='▶ Resume'; };
+function finishQ(){ S.used[curQ.key] = true; save('used'); closeModals(); renderers.board(); }
+// Correct answer: reveal the answer for 8 seconds, then go back to the quiz board
+const Q_REVEAL_S = 8;
+function correctThenBoard(i){
+  const q = curQ, t = S.teams[i];
+  if(!$('#qReveal').disabled) $('#qReveal').click();          // show the answer (also stops the buzzers)
+  S.used[q.key] = true; save('used'); renderers.board();        // tile marked as played behind the pop-up
+  $('#qNobody').disabled = true;
+  $('#qAward').innerHTML = `<p style="text-align:center;font-size:20px;margin:6px 0 0;grid-column:1/-1">
+    🎉 <b style="color:${COL[i%COL.length]}">${esc(t?.name||'')}</b> +${q.pts} · Back to the board in <b id="qBack">${Q_REVEAL_S}</b>s…</p>`;
+  if(typeof QZ !== 'undefined' && QZ.active){ QZ.phase = 'correct'; QZ.correct = i; bzPost('clear'); renderBuzz(); }
+  let n = Q_REVEAL_S; clearInterval(q.backT);
+  q.backT = setInterval(() => {
+    if(curQ !== q || !$('#qModal').classList.contains('open')){ clearInterval(q.backT); return; } // closed early
+    n--; const el = $('#qBack'); if(el) el.textContent = n;
+    if(n <= 0){ clearInterval(q.backT); closeModals(); renderers.board(); }
+  }, 1000);
+}
+$('#qNobody').onclick = () => { sfx.bad(); finishQ(); };
+$('#qAward').addEventListener('click', e => {
+  const a = e.target.closest('[data-aw]'), p = e.target.closest('[data-pen]');
+  if(a){ if(curQ.done) return; curQ.done = true; // guard: points awarded once
+    const i=+a.dataset.aw; S.teams[i].score += curQ.pts; save('teams'); sfx.good(); confetti(120); renderAllScores(i); correctThenBoard(i); }
+  if(p){ const i=+p.dataset.pen; S.teams[i].score -= curQ.pts; save('teams'); sfx.bad(); p.textContent='−'+curQ.pts; p.disabled=true; renderAllScores(i); }
+});
+
+$('#showWinner').onclick = () => {
+  const ranked = S.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);
+  const top = ranked[0], ties = ranked.filter(t=>t.score===top.score);
+  const medals = ['🥇','🥈','🥉'];
+  openModal(`<div style="text-align:center;font-size:70px">🏆</div>
+    <div class="winbig festive">${ties.length>1 ? "It's a tie!" : esc(top.name) + ' wins!'}</div>
+    ${ties.length>1 ? `<p style="text-align:center;font-size:22px">${ties.map(t=>esc(t.name)).join(' &amp; ')}</p>` : ''}
+    ${ranked.map((t,k)=>`<div class="rank" style="border-left:8px solid ${COL[t.i%COL.length]}"><span>${medals[k]||'🎄'} ${esc(t.name)}</span><b>${t.score}</b></div>`).join('')}`);
+  sfx.fanfare(); confetti(300); setTimeout(()=>confetti(200),900);
+};
+
+/* ---------- wheel ---------- */
+const W = {rot:0, spinning:false};
+const WCOL = [['#d62839','#fff'],['#1f7a4d','#fff'],['#f6c945','#3a2a00'],['#fdf8ef','#9e1b2a']];
+let pendingRemove = null;
+function wheelColor(i,n){ let k=i%WCOL.length; if(i===n-1 && n>1 && k===0) k=1; if(i===n-1 && n%WCOL.length===1 && n>1) k=2; return WCOL[k]; }
+function drawWheel(){
+  const c=$('#wheelCanvas'), x=c.getContext('2d'), n=S.prizes.length, Wd=c.width, cx0=Wd/2, R=Wd/2-22;
+  x.clearRect(0,0,Wd,Wd);
+  if(!n){ x.fillStyle='#fff'; x.font='600 32px Poppins'; x.textAlign='center'; x.fillText('Add items to the wheel →',cx0,cx0); return; }
+  const seg = 2*Math.PI/n;
+  for(let i=0;i<n;i++){
+    const a0 = W.rot + i*seg, [bg,fg] = wheelColor(i,n);
+    x.beginPath(); x.moveTo(cx0,cx0); x.arc(cx0,cx0,R,a0,a0+seg); x.closePath();
+    x.fillStyle=bg; x.fill(); x.strokeStyle='rgba(255,255,255,.7)'; x.lineWidth=2; x.stroke();
+    x.save(); x.translate(cx0,cx0); x.rotate(a0+seg/2); x.textAlign='right'; x.textBaseline='middle'; x.fillStyle=fg;
+    const fs = Math.max(14, Math.min(34, 360/n + 8)); x.font = `700 ${fs}px Poppins, sans-serif`;
+    let label = S.prizes[i]; const maxW = R*0.68;
+    while(x.measureText(label).width > maxW && label.length>3) label = label.slice(0,-2);
+    if(label !== S.prizes[i]) label = label.trimEnd() + '…';
+    x.fillText(label, R-24, 0); x.restore();
+  }
+  // rim + bulbs
+  x.beginPath(); x.arc(cx0,cx0,R+8,0,6.283); x.lineWidth=16; x.strokeStyle='#f6c945'; x.stroke();
+  const t = performance.now()/300;
+  for(let b=0;b<28;b++){ const a=b/28*6.283; x.beginPath(); x.arc(cx0+Math.cos(a)*(R+8), cx0+Math.sin(a)*(R+8), 5, 0, 6.283);
+    x.fillStyle = (b + Math.floor(t)) % 2 ? '#fff6c2' : '#d62839'; x.fill(); }
+}
+function segAtPointer(){ const n=S.prizes.length; return Math.floor(mod(-Math.PI/2 - W.rot, 2*Math.PI) / (2*Math.PI/n)) % n; }
+function spin(by){
+  if(W.spinning || !S.prizes.length) return;
+  W.by = by && by.team != null ? by : null; // {team, player} when a phone buzzer triggered the spin
+  if(!W.by && BZ.mode==='wheel' && BZ.open) bzPost('clear'); // host spun by hand: cancel the phone spin
+  if(pendingRemove!=null) applyRemove();
+  const n=S.prizes.length, seg=2*Math.PI/n, idx=Math.floor(Math.random()*n), jitter=(Math.random()-.5)*.7;
+  const target = mod(-Math.PI/2 - (idx+.5+jitter)*seg, 2*Math.PI);
+  let delta = target - mod(W.rot, 2*Math.PI); if(delta<0) delta += 2*Math.PI;
+  // 9-11s spin with 8-10 full turns (longer, more suspense)
+  const total = delta + 2*Math.PI*(8+Math.floor(Math.random()*3)), start=W.rot, dur=9000+Math.random()*2000, t0=performance.now();
+  let last = segAtPointer(); W.spinning = true; $('#spinBtn').disabled = true; renderBuzz();
+  (function frame(now){
+    const p = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-p,4);
+    W.rot = start + total*e; drawWheel();
+    const s = segAtPointer(); if(s!==last){ last=s; sfx.tick(); const pt=$('#pointer'); pt.classList.remove('wig'); void pt.offsetWidth; pt.classList.add('wig'); }
+    if(p<1) requestAnimationFrame(frame); else { W.spinning=false; $('#spinBtn').disabled=false; renderBuzz(); showWin(segAtPointer()); }
+  })(t0);
+}
+function showWin(i){
+  const item = S.prizes[i];
+  const meh = /better luck|try again|spin again/i.test(item);
+  meh ? sfx.bad() : (sfx.fanfare(), confetti(260));
+  pendingRemove = S.removeWin ? i : null;
+  const by = W.by && S.teams[W.by.team];
+  openModal(`<div style="text-align:center;font-size:64px">${meh?'😅':'🎉'}</div>
+    ${by ? `<p style="text-align:center;margin:0 0 6px"><span class="bz first" style="--c:${COL[W.by.team%COL.length]};display:inline-block">🎡 ${esc(by.name)}${W.by.player?` <small>(${esc(W.by.player)})</small>`:''}</span></p>` : ''}
+    <div class="winbig festive">${meh ? 'Oh no!' : 'Congratulations!'}</div>
+    <p style="text-align:center;font-size:clamp(28px,4vw,46px);font-weight:800;margin:10px 0 20px">${esc(item)}</p>
+    <div class="row" style="justify-content:center">
+      ${S.removeWin ? '' : `<button class="btn ghost" id="wRemove">🗑 Remove from wheel</button>`}
+      <button class="btn gold" data-close>OK</button></div>
+    <p class="muted" id="wCount" style="text-align:center;font-size:14px;margin:14px 0 0"></p>`);
+  $('#wRemove')?.addEventListener('click', ()=>{ pendingRemove=i; closeModals(); });
+  // auto-close the prize after 10s so the next team can spin
+  clearInterval(W.winT); let left = 10;
+  const tick = () => {
+    const el = $('#wCount');
+    if(!el || !$('#mModal').classList.contains('open')){ clearInterval(W.winT); return; }
+    if(left <= 0){ clearInterval(W.winT); closeModals(); return; }
+    el.textContent = `Closing in ${left}s…`; left--;
+  };
+  tick(); W.winT = setInterval(tick, 1000);
+}
+// When a phone-spin prize closes (auto, OK, ✕ or Remove), reopen the buzzers so another team can spin
+const _closeModalsWheel = closeModals;
+closeModals = () => {
+  const wasWin = $('#mModal').classList.contains('open') && !!$('#wCount');
+  _closeModalsWheel(); clearInterval(W.winT); W.reopened = false;
+  if(wasWin && W.by && LIVE && BZ.token && BZ.mode==='wheel' && $('#wheel').classList.contains('active')){
+    W.by = null; W.reopened = true; bzPost('open',{mode:'wheel'});
+  }
+};
+function applyRemove(){ const i=pendingRemove; pendingRemove=null; if(i==null || !S.prizes[i]) return;
+  S.prizes.splice(i,1); save('prizes'); $('#prizeText').value=S.prizes.join('\n'); drawWheel(); }
+$('#spinBtn').onclick = () => spin(); $('#wheelCanvas').onclick = () => spin();
+$('#prizeSave').onclick = () => { S.prizes = $('#prizeText').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean); save('prizes'); drawWheel(); sfx.good(); };
+$('#prizeReset').onclick = () => { if(confirm('Reset the wheel to the default prizes?')){ S.prizes=[...DEFAULT_PRIZES]; save('prizes'); $('#prizeText').value=S.prizes.join('\n'); drawWheel(); } };
+$('#removeWin').onchange = e => { S.removeWin = e.target.checked; save('removeWin'); };
+renderers.wheel = () => { $('#prizeText').value = S.prizes.join('\n'); $('#removeWin').checked = S.removeWin; drawWheel(); };
+// idle animation for bulbs
+setInterval(()=>{ if(!W.spinning && $('#wheel').classList.contains('active')) drawWheel(); }, 300);
+
+/* ---------- emoji ---------- */
+let eOrder = EMOJI.map((_,i)=>i), eIdx = 0;
+renderers.emoji = () => {
+  const n = EMOJI.length;
+  if(!n){ $('#eEmoji').textContent='🤷'; $('#eCount').textContent='No puzzles. Add some in Settings.'; return; }
+  eIdx = mod(eIdx, n); const p = EMOJI[eOrder[eIdx]];
+  $('#eCount').textContent = `Puzzle ${eIdx+1} of ${n}`;
+  $('#eEmoji').textContent = p.e; $('#eAns').textContent = '✨ ' + p.a; $('#eAns').classList.add('hidden');
+  $('#eAward').innerHTML = S.teams.map((t,i)=>`<div class="aw" style="--c:${COL[i%COL.length]}"><button class="plus" data-eaw="${i}">✔ ${esc(t.name)} +100</button></div>`).join('');
+  renderAllScores();
+};
+$('#eReveal').onclick = () => { $('#eAns').classList.remove('hidden'); sfx.bells(); };
+$('#eNext').onclick = () => { eIdx++; renderers.emoji(); };
+$('#ePrev').onclick = () => { eIdx--; renderers.emoji(); };
+$('#eShuffle').onclick = () => { for(let i=eOrder.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [eOrder[i],eOrder[j]]=[eOrder[j],eOrder[i]]; } eIdx=0; renderers.emoji(); };
+$('#eAward').addEventListener('click', e => { const b=e.target.closest('[data-eaw]'); if(!b) return; addScore(+b.dataset.eaw, 100); sfx.good(); confetti(100); $('#eAns').classList.remove('hidden'); });
+
+/* ---------- party timer ---------- */
+const pTimer = makeTimer((left)=>{ const el=$('#tBig'); el.textContent=fmt(left); el.classList.toggle('warn', left<=10 && left>0); },
+  ()=>{ sfx.horn(); $('#tBig').textContent="TIME'S UP!"; $('#tBig').classList.remove('warn'); $('#tStart').textContent='▶ Start'; });
+pTimer.set(60);
+$$('[data-t]').forEach(b=>b.onclick=()=>{ pTimer.set(+b.dataset.t); $('#tStart').textContent='▶ Start'; });
+$('#tStart').onclick = () => {
+  if(pTimer.left<=0) pTimer.reset();
+  if(pTimer.running){ pTimer.stop(); $('#tStart').textContent='▶ Resume'; } else { sfx.c(); pTimer.start(); $('#tStart').textContent='⏸ Pause'; }
+};
+$('#tReset').onclick = () => { pTimer.reset(); $('#tStart').textContent='▶ Start'; };
+
+/* ---------- settings ---------- */
+renderers.settings = () => { $('#sTitle').value=S.title; $('#sQTime').value=S.qTime; $('#sQuiz').value=S.quizText; $('#sEmoji').value=S.emojiText; };
+$('#sSaveGen').onclick = () => { S.title = $('#sTitle').value.trim() || '🎄 Christmas Game Night'; S.qTime = Math.max(5, Math.min(300, parseInt($('#sQTime').value,10)||30)); save('title','qTime'); applyTitle(); sfx.good(); };
+function saveQuiz(text){
+  const parsed = parseQuiz(text); if(!parsed.length){ alert('No valid questions found. Use: Category | Points | Question | Answer'); return; }
+  S.quizText = text; QUIZ = parsed; S.used = {}; save('quizText','used'); pickBonus(); sfx.good();
+  alert(`Saved ${parsed.reduce((s,c)=>s+c.qs.length,0)} questions in ${parsed.length} categories.`);
+}
+$('#sSaveQuiz').onclick = () => saveQuiz($('#sQuiz').value);
+$('#sResetQuiz').onclick = () => { if(confirm('Replace your questions with the default set?')){ $('#sQuiz').value = DEFAULT_QUIZ; saveQuiz(DEFAULT_QUIZ); } };
+function saveEmoji(text){ const p = parseEmoji(text); if(!p.length){ alert('No valid puzzles found. Use: Emojis | Answer'); return; }
+  S.emojiText = text; EMOJI = p; eOrder = EMOJI.map((_,i)=>i); eIdx = 0; save('emojiText'); sfx.good(); alert(`Saved ${p.length} puzzles.`); }
+$('#sSaveEmoji').onclick = () => saveEmoji($('#sEmoji').value);
+$('#sResetEmoji').onclick = () => { if(confirm('Replace your puzzles with the default set?')){ $('#sEmoji').value = DEFAULT_EMOJI; saveEmoji(DEFAULT_EMOJI); } };
+
+/* ---------- phone buzzers (only when served by server.js) ---------- */
+const LIVE = location.protocol.startsWith('http');
+const BZ = { token:null, urls:[], open:false, buzzes:[], phones:{}, seen:0, round:-1, mode:'' };
+// leaving the wheel screen cancels a pending "first buzz spins" round
+const _go = go;
+go = id => { if(id!=='wheel' && BZ.mode==='wheel' && (BZ.open || BZ.buzzes.length)) bzPost('clear'); _go(id); };
+function bzPost(action, body={}){
+  if(!LIVE || !BZ.token) return Promise.resolve();
+  return fetch('/api/'+action, {method:'POST', headers:{'Content-Type':'application/json','X-Host-Token':BZ.token}, body:JSON.stringify(body)}).catch(()=>{});
+}
+let teamSyncT = null;
+function syncTeams(){ clearTimeout(teamSyncT); teamSyncT = setTimeout(()=>bzPost('teams',{teams:S.teams}), 250); }
+const _save = save;
+save = (...keys) => { _save(...keys); if(keys.includes('teams')) syncTeams(); };
+
+function bzPanelHTML(){
+  const hasB = BZ.buzzes.length;
+  const status = BZ.open ? (hasB ? '🔔 Buzzers open' : '🔔 Buzzers OPEN: waiting for a buzz…') : '🔒 Buzzers locked';
+  const list = BZ.buzzes.map((b,k)=>{ const t=S.teams[b.team]; if(!t) return '';
+    return `<div class="bz ${k===0?'first':''}" style="--c:${COL[b.team%COL.length]}">${k===0?'🥇':'#'+(k+1)} ${esc(t.name)}${b.player?` <small>(${esc(b.player)})</small>`:''} <small>${(b.ms/1000).toFixed(2)}s</small></div>`; }).join('');
+  return `<div class="row"><span class="bstat">📱 ${status}</span>
+    ${BZ.open ? `<button class="btn sm red" data-bz="lock">🔒 Lock</button>`
+      : hasB ? `<button class="btn sm" data-bz="reopen" title="Teams that already buzzed can't buzz again">🔔 Reopen for other teams</button><button class="btn sm ghost" data-bz="open">↺ Fresh start</button>`
+      : `<button class="btn sm" data-bz="open">🔔 Open buzzers</button>`}</div>
+    <div class="blist">${list}</div>`;
+}
+function renderBuzz(){
+  if(!LIVE) return;
+  ['#qBuzz','#eBuzz'].forEach(s=>{ const el=$(s); el.classList.remove('hidden'); el.innerHTML = (s==='#qBuzz' && QZ.active) ? quizPanelHTML() : bzPanelHTML(); });
+  const wb = $('#wBuzz'); wb.classList.remove('hidden'); wb.innerHTML = wheelBuzzHTML();
+  const first = QZ.active ? (QZ.answering != null ? {team:QZ.answering} : null) : BZ.buzzes[0];
+  $$('.aw').forEach(a=>a.classList.remove('first'));
+  if(first) $$(`[data-aw="${first.team}"],[data-eaw="${first.team}"]`).forEach(b=>b.parentElement.classList.add('first'));
+  const total = Object.values(BZ.phones).reduce((a,b)=>a+b,0);
+  $('#phoneCount').textContent = total ? `(${total})` : '';
+  if($('#mModal').classList.contains('open') && $('#joinTeams')) $('#joinTeams').innerHTML = joinTeamsHTML();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-bz]'); if(!b) return;
+  const a = b.dataset.bz;
+  if(a==='open') bzPost('open'); else if(a==='reopen') bzPost('open',{keep:true}); else if(a==='lock') bzPost('lock');
+  else if(a==='wheel'){ W.reopened = false; if($('#mModal').classList.contains('open')) closeModals(); if(!W.reopened) bzPost('open',{mode:'wheel'}); }
+  else if(a==='wheelcancel') bzPost('clear');
+});
+// Wheel: the first phone to buzz spins the wheel
+function wheelBuzzHTML(){
+  const w = BZ.mode === 'wheel', first = w && BZ.buzzes[0], t = first && S.teams[first.team];
+  const total = Object.values(BZ.phones).reduce((a,b)=>a+b,0);
+  if(t) return `<div class="row"><span class="bstat">📱 Spun by</span>
+    <span class="bz first" style="--c:${COL[first.team%COL.length]}">🎡 ${esc(t.name)}${first.player?` <small>(${esc(first.player)})</small>`:''}</span>
+    <button class="btn sm" data-bz="wheel" ${W.spinning?'disabled':''}>🔔 Next phone spin</button></div>`;
+  if(w && BZ.open) return `<div class="row"><span class="bstat">📱 🔔 First team to buzz spins the wheel…</span>
+    <button class="btn sm red" data-bz="wheelcancel">✖ Cancel</button></div>`;
+  return `<div class="row"><span class="bstat">📱 Let a team spin with their buzzer${total?'':' <small class="muted">(no phones connected yet)</small>'}</span>
+    <button class="btn sm" data-bz="wheel" ${W.spinning||!S.prizes.length?'disabled':''}>🔔 Let a phone spin</button></div>`;
+}
+function onBuzzState(st){
+  const newRound = st.round !== BZ.round;
+  const prev = newRound ? 0 : BZ.seen;
+  Object.assign(BZ, {open:st.open, buzzes:st.buzzes, phones:st.phones, round:st.round, seen:st.buzzes.length, mode:st.mode||''});
+  // first buzz in wheel mode: lock the buzzers and spin for that team
+  if(BZ.mode==='wheel' && prev===0 && st.buzzes.length){
+    bzPost('lock');
+    if($('#wheel').classList.contains('active') && !W.spinning){
+      if($('#mModal').classList.contains('open')) closeModals();
+      sfx.buzz(); spin(st.buzzes[0]);
+    }
+    renderBuzz(); return;
+  }
+  qzOnState(); // quiz: first (or stealing) buzz gets the 10s answer window
+  if(st.buzzes.length > prev){
+    if(prev === 0){ sfx.buzz(); if(qTimer.running){ qTimer.stop(); $('#qTimerBtn').textContent='▶ Resume'; } }
+    else sfx.tick();
+  }
+  renderBuzz();
+}
+function joinTeamsHTML(){
+  return S.teams.map((t,i)=>`<div class="rank" style="border-left:8px solid ${COL[i%COL.length]}"><span>${esc(t.name)}</span><b>${BZ.phones[i]||0} 📱</b></div>`).join('');
+}
+function showPhones(url){
+  url = url || BZ.urls[0] || '';
+  openModal(`<h2 style="text-align:center">📱 Join with your phone</h2>
+    <div class="joinbox"><div id="qr"></div><div><p class="muted" style="margin:0">1. Connect your phone to the <b>same Wi-Fi</b> as this laptop<br>2. Scan the code or type this in the browser:</p>
+      <div class="joinurl">${esc(url || 'No Wi-Fi address found: connect the laptop to Wi-Fi and restart')}</div>
+      ${BZ.urls.length>1?`<p class="muted" style="font-size:14px;margin-bottom:0">Not working? Try another address: ${BZ.urls.filter(u=>u!==url).map(u=>`<button class="btn ghost sm" data-joinurl="${esc(u)}">${esc(u.replace('/play',''))}</button>`).join(' ')}</p>`:''}</div></div>
+    ${BZ.token?'':'<p style="color:var(--gold);text-align:center">⚠ To control the buzzers, open this screen as <b>http://localhost:3000</b> on the laptop running the server.</p>'}
+    <h3 style="margin:18px 0 6px">Phones connected</h3><div id="joinTeams">${joinTeamsHTML()}</div>
+    <details style="margin-top:14px"><summary class="muted" style="cursor:pointer">🛠 Phone shows nothing?</summary>
+      <ul class="muted" style="line-height:1.6">
+        <li>Turn <b>mobile data off</b> and make sure the phone is on the same Wi-Fi as this laptop.</li>
+        <li>Look at the black server window. If no "📱 A phone opened…" line appears, the phone isn't reaching this laptop.</li>
+        <li>Some routers block devices from talking to each other (guest Wi-Fi / "AP isolation"). Use the laptop's <b>Mobile hotspot</b> instead (Settings → Network &amp; internet), connect the phones to it, then restart START-GAME.bat.</li>
+        <li>Type the address manually, starting with <b>http://</b> (not https).</li>
+      </ul></details>`);
+  try{ if(!url) throw 0; $('#qr').innerHTML = qrSVG(url, 220); }catch(e){ $('#qr')?.remove(); }
+}
+
+/* ---------- built-in QR code generator (works offline) ---------- */
+// Byte mode, error correction level M, versions 1-9 (enough for ~180 characters).
+const QR_M = [null,[10,1,16,0,0],[16,1,28,0,0],[26,1,44,0,0],[18,2,32,0,0],[24,2,43,0,0],[16,4,27,0,0],[18,4,31,0,0],[22,2,38,2,39],[22,3,36,2,37]];
+const QR_ALIGN = [null,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46]];
+function qrMatrix(text, forceMask, minVer){
+  const bytes = [...new TextEncoder().encode(text)];
+  let ver = minVer || 1, info;
+  for(; ver<=9; ver++){ info = QR_M[ver]; const cap = (info[1]*info[2] + info[3]*info[4]) * 8; if(4 + 8 + bytes.length*8 <= cap) break; }
+  if(ver > 9) throw new Error('Text too long for QR');
+  const [ecLen, b1, d1, b2, d2] = info, dataLen = b1*d1 + b2*d2;
+  // bit stream
+  const bits = []; const put = (v,n) => { for(let i=n-1;i>=0;i--) bits.push((v>>>i)&1); };
+  put(4,4); put(bytes.length,8); bytes.forEach(b=>put(b,8));
+  put(0, Math.min(4, dataLen*8 - bits.length)); while(bits.length % 8) bits.push(0);
+  const data = []; for(let i=0;i<bits.length;i+=8) data.push(parseInt(bits.slice(i,i+8).join(''),2));
+  for(let p=0xEC; data.length < dataLen; p ^= 0xEC ^ 0x11) data.push(p);
+  // Reed-Solomon over GF(256)
+  const EXP = new Array(512), LOG = new Array(256);
+  for(let i=0,x=1;i<255;i++){ EXP[i]=x; LOG[x]=i; x<<=1; if(x&256) x^=0x11D; }
+  for(let i=255;i<512;i++) EXP[i]=EXP[i-255];
+  const mul = (a,b) => a&&b ? EXP[LOG[a]+LOG[b]] : 0;
+  let gen = [1];
+  for(let i=0;i<ecLen;i++){ const g = new Array(gen.length+1).fill(0); gen.forEach((c,j)=>{ g[j]^=c; g[j+1]^=mul(c,EXP[i]); }); gen = g; }
+  const rs = blk => { const r = blk.concat(new Array(ecLen).fill(0));
+    for(let i=0;i<blk.length;i++){ const f=r[i]; if(f) for(let j=0;j<gen.length;j++) r[i+j]^=mul(gen[j],f); } return r.slice(blk.length); };
+  const blocks = []; let off = 0;
+  for(let i=0;i<b1+b2;i++){ const n = i<b1 ? d1 : d2; const d = data.slice(off, off+n); off += n; blocks.push({d, e:rs(d)}); }
+  const cw = [];
+  for(let i=0;i<Math.max(d1,d2);i++) blocks.forEach(b=>{ if(i<b.d.length) cw.push(b.d[i]); });
+  for(let i=0;i<ecLen;i++) blocks.forEach(b=>cw.push(b.e[i]));
+  // matrix + function patterns
+  const N = 17 + 4*ver, M = [...Array(N)].map(()=>Array(N).fill(false)), F = [...Array(N)].map(()=>Array(N).fill(false));
+  const set = (x,y,v) => { M[y][x] = !!v; F[y][x] = true; };
+  for(let i=0;i<N;i++){ set(6,i,i%2===0); set(i,6,i%2===0); }
+  [[3,3],[N-4,3],[3,N-4]].forEach(([cx,cy])=>{ for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const x=cx+dx, y=cy+dy;
+    if(x>=0&&x<N&&y>=0&&y<N){ const d=Math.max(Math.abs(dx),Math.abs(dy)); set(x,y,d!==2&&d!==4); } } });
+  const al = QR_ALIGN[ver];
+  al.forEach((ay,i)=>al.forEach((ax,j)=>{ if((i===0&&j===0)||(i===0&&j===al.length-1)||(i===al.length-1&&j===0)) return;
+    for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) set(ax+dx, ay+dy, Math.max(Math.abs(dx),Math.abs(dy))!==1); }));
+  const drawFormat = mask => {
+    const d = (0 << 3) | mask; let r = d; for(let i=0;i<10;i++) r = (r<<1) ^ ((r>>>9)*0x537);
+    const b = ((d<<10)|r) ^ 0x5412, bit = i => (b>>>i)&1;
+    for(let i=0;i<=5;i++) set(8,i,bit(i));
+    set(8,7,bit(6)); set(8,8,bit(7)); set(7,8,bit(8));
+    for(let i=9;i<15;i++) set(14-i,8,bit(i));
+    for(let i=0;i<8;i++) set(N-1-i,8,bit(i));
+    for(let i=8;i<15;i++) set(8,N-15+i,bit(i));
+    set(8,N-8,true);
+  };
+  drawFormat(0);
+  if(ver >= 7){ let r = ver; for(let i=0;i<12;i++) r = (r<<1) ^ ((r>>>11)*0x1F25); const b = (ver<<12)|r;
+    for(let i=0;i<18;i++){ const v=(b>>>i)&1, a=N-11+i%3, c=Math.floor(i/3); set(a,c,v); set(c,a,v); } }
+  // data placement (zigzag)
+  let k = 0; const total = cw.length*8;
+  for(let right=N-1; right>=1; right-=2){ if(right===6) right=5;
+    for(let v=0; v<N; v++) for(let j=0;j<2;j++){ const x=right-j, up=((right+1)&2)===0, y= up ? N-1-v : v;
+      if(!F[y][x] && k<total){ M[y][x] = ((cw[k>>>3] >>> (7-(k&7))) & 1) === 1; k++; } } }
+  // masking: pick the mask with the lowest penalty
+  const MASKS = [(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(y/2)+Math.floor(x/3))%2===0,
+    (x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  const applyMask = m => { for(let y=0;y<N;y++) for(let x=0;x<N;x++) if(!F[y][x] && MASKS[m](x,y)) M[y][x] = !M[y][x]; };
+  const penalty = () => { let p = 0, dark = 0;
+    for(let a=0;a<2;a++) for(let i=0;i<N;i++){ let run=1; let line='';
+      for(let j=0;j<N;j++){ const c = a ? M[j][i] : M[i][j]; line += c?'1':'0'; if(j && c === (a ? M[j-1][i] : M[i][j-1])){ run++; if(run===5) p+=3; else if(run>5) p++; } else run=1; }
+      p += 40 * ((line.match(/(?=10111010000|00001011101)/g)||[]).length); }
+    for(let y=0;y<N-1;y++) for(let x=0;x<N-1;x++){ const c=M[y][x]; if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1]) p+=3; }
+    M.forEach(r=>r.forEach(c=>dark+=c)); p += Math.floor(Math.abs(dark*20 - N*N*10) / (N*N)) * 10; return p; };
+  let best = forceMask ?? 0;
+  if(forceMask == null){ let bestP = Infinity;
+    for(let m=0;m<8;m++){ applyMask(m); drawFormat(m); const p = penalty(); if(p<bestP){ bestP=p; best=m; } applyMask(m); } }
+  applyMask(best); drawFormat(best);
+  return M;
+}
+function qrSVG(text, px){
+  const M = qrMatrix(text), N = M.length, q = 4; let d = '';
+  M.forEach((r,y)=>r.forEach((c,x)=>{ if(c) d += `M${x+q} ${y+q}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${N+2*q} ${N+2*q}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+$('#phonesBtn').onclick = () => showPhones();
+document.addEventListener('click', e => { const b=e.target.closest('[data-joinurl]'); if(b) showPhones(b.dataset.joinurl); });
+if(LIVE){
+  $('#phonesBtn').classList.remove('hidden');
+  fetch('/api/info').then(r=>r.json()).then(info=>{
+    BZ.token = info.token; BZ.urls = info.joinUrls || [];
+    syncTeams();
+    const es = new EventSource('/events?role=host');
+    es.onmessage = e => onBuzzState(JSON.parse(e.data));
+    // after a server restart the host token changes: fetch a fresh one before re-syncing teams
+    es.onopen = () => fetch('/api/info').then(r=>r.json()).then(i=>{ BZ.token = i.token; BZ.urls = i.joinUrls || BZ.urls; }).catch(()=>{}).then(syncTeams);
+  }).catch(()=>{});
+}
+// Buzzer hooks into the quiz flow
+/* Automatic quiz buzzers (phones connected to this server):
+   question shown -> 5s reading time (no countdown shown) -> buzzers open ->
+   first buzz locks buzzers and gives that team 10s to answer -> host clicks ✔ / ✘ ->
+   no decision in 10s = wrong (−points) -> buzzers reopen for the other teams to steal. */
+const QZ_READ_MS = 5000, QZ_ANSWER_S = 10;
+const QZ = { active:false, phase:'', key:null, wrong:new Set(), answering:null, left:0, readT:null, ansT:null };
+function qzStopTimers(){ clearTimeout(QZ.readT); clearInterval(QZ.ansT); QZ.readT = QZ.ansT = null; }
+function qzEnd(){ qzStopTimers(); QZ.active = false; QZ.phase = ''; QZ.answering = null; $('#qModal').classList.remove('qz'); }
+function qzStart(key){
+  qzStopTimers();
+  Object.assign(QZ, { active:true, phase:'reading', key, wrong:new Set(), answering:null });
+  $('#qModal').classList.add('qz'); // hides the manual question timer
+  QZ.readT = setTimeout(qzOpen, QZ_READ_MS);
+}
+function qzOpen(){
+  if(!QZ.active) return; clearTimeout(QZ.readT);
+  QZ.phase = 'open'; QZ.answering = null;
+  bzPost('open', QZ.wrong.size ? {keep:true} : {}); sfx.bells?.(); renderBuzz();
+}
+function qzNextBuzz(){ return BZ.buzzes.find(b => !QZ.wrong.has(b.team) && S.teams[b.team]); }
+function qzAnswer(team){
+  QZ.phase = 'answering'; QZ.answering = team; QZ.left = QZ_ANSWER_S;
+  bzPost('lock', {answering:team});
+  if(QZ.wrong.size) sfx.buzz();
+  clearInterval(QZ.ansT);
+  QZ.ansT = setInterval(() => {
+    QZ.left--; if(QZ.left > 0 && QZ.left <= 3) sfx.beep();
+    if(QZ.left <= 0){ sfx.horn(); qzWrong(team, true); } else renderBuzz();
+  }, 1000);
+  renderBuzz();
+}
+function qzWrong(team, auto){
+  if(!QZ.active || QZ.answering !== team) return;
+  clearInterval(QZ.ansT); QZ.ansT = null;
+  QZ.wrong.add(team); QZ.answering = null; // cleared first so the ✘ click below doesn't re-enter
+  const pen = $(`#qAward [data-pen="${team}"]`);
+  if(auto && pen && !pen.disabled) pen.click(); // same as pressing ✘: −points
+  const next = qzNextBuzz();
+  if(next) return qzAnswer(next.team);                       // someone else already buzzed in
+  if(S.teams.every((_,i) => QZ.wrong.has(i))){ QZ.phase = 'done'; bzPost('lock'); renderBuzz(); return; } // nobody left
+  qzOpen();                                                   // steal!
+}
+function qzOnState(){
+  if(!QZ.active || QZ.phase !== 'open') return;
+  const next = qzNextBuzz(); if(next) qzAnswer(next.team);
+}
+function quizPanelHTML(){
+  const chip = i => `<span class="bz" style="--c:${COL[i%COL.length]}">❌ ${esc(S.teams[i]?.name||'')}</span>`;
+  const wrong = QZ.wrong.size ? `<div class="blist">${[...QZ.wrong].map(chip).join('')}</div>` : '';
+  if(QZ.phase === 'reading') return `<div class="row"><span class="bstat">📖 Read the question… buzzers open soon</span>
+    <button class="btn sm ghost" data-qz="opennow">🔔 Open now</button></div>`;
+  if(QZ.phase === 'answering'){ const i = QZ.answering, t = S.teams[i];
+    return `<div class="row"><span class="bz first" style="--c:${COL[i%COL.length]}">🎤 ${esc(t?.name||'')}</span>
+      <span class="bstat" style="font-size:26px;margin-left:10px">⏳ ${QZ.left}s</span>
+      <button class="btn sm" data-qz="right">✔ Correct</button><button class="btn sm red" data-qz="wrong">✘ Wrong</button></div>${wrong}`; }
+  if(QZ.phase === 'correct') return `<div class="row"><span class="bz first" style="--c:${COL[QZ.correct%COL.length]}">🎉 ${esc(S.teams[QZ.correct]?.name||'')} got it right!</span></div>`;
+  if(QZ.phase === 'done') return `<div class="row"><span class="bstat">🙅 Every team had a go. Reveal the answer!</span></div>${wrong}`;
+  if(QZ.phase === 'stopped') return `<div class="row"><span class="bstat">🔒 Buzzers closed</span></div>${wrong}`;
+  return `<div class="row"><span class="bstat">${QZ.wrong.size ? '🔥 STEAL! Buzzers open for the other teams…' : '🔔 Buzzers OPEN: first to buzz answers'}</span>
+    <button class="btn sm ghost" data-qz="stop">🔒 Close buzzers</button></div>${wrong}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-qz]'); if(!b || !QZ.active) return;
+  const a = b.dataset.qz;
+  if(a==='opennow' && QZ.phase==='reading') qzOpen();
+  else if(a==='right' && QZ.answering!=null) $(`#qAward [data-aw="${QZ.answering}"]`)?.click();
+  else if(a==='wrong' && QZ.answering!=null) $(`#qAward [data-pen="${QZ.answering}"]`)?.click();
+  else if(a==='stop'){ qzStopTimers(); QZ.phase='stopped'; bzPost('lock'); renderBuzz(); }
+});
+// host pressed ✘ on the team that is answering -> treat as wrong and let others steal
+$('#qAward').addEventListener('click', e => {
+  const p = e.target.closest('[data-pen]'); if(p && QZ.active && +p.dataset.pen === QZ.answering) qzWrong(QZ.answering, false);
+});
+// revealing the answer ends the buzzing for this question
+$('#qReveal').addEventListener('click', () => { if(QZ.active){ qzStopTimers(); QZ.answering=null; QZ.phase='stopped'; bzPost('lock'); renderBuzz(); } });
+
+const _openQuestion = openQuestion;
+openQuestion = key => { _openQuestion(key); bzPost('clear');
+  if(LIVE && BZ.token) qzStart(key); else qzEnd();
+  renderBuzz(); };
+$('#qTimerBtn').addEventListener('click', () => { if(!QZ.active && qTimer.running && !BZ.open && !BZ.buzzes.length) bzPost('open'); });
+const _closeModals = closeModals;
+closeModals = () => { const wasQ = $('#qModal').classList.contains('open'); _closeModals();
+  if(wasQ){ const was = QZ.active; qzEnd(); if(was) bzPost('clear'); else if(BZ.open) bzPost('lock'); } };
+const _renderEmoji = renderers.emoji;
+renderers.emoji = () => { _renderEmoji(); renderBuzz(); };
+$('#eNext').addEventListener('click', ()=>bzPost('clear'));
+$('#ePrev').addEventListener('click', ()=>bzPost('clear'));
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if(e.key==='Escape') closeModals();
+  if(typing) return;
+  if(e.key==='f' || e.key==='F') toggleFS();
+  if(e.code==='Space' && $('#wheel').classList.contains('active') && !$('#mModal').classList.contains('open')){ e.preventDefault(); spin(); }
+  if($('#emoji').classList.contains('active')){ if(e.key==='ArrowRight') $('#eNext').click(); if(e.key==='ArrowLeft') $('#ePrev').click(); if(e.key==='Enter') $('#eReveal').click(); }
+});
+</script>
+</body>
+</html>

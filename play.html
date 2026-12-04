@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0a1828">
+<title>Christmas Buzzer</title>
+<style>
+:root{--red:#d62839;--gold:#f6c945;--ink:#fdf8ef;--muted:#c3cfda;--bg:#0a1828;--line:rgba(255,255,255,.2);--c:#d62839}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg) radial-gradient(ellipse at top,#143552,var(--bg) 70%);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+header{padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header b{flex:1;color:var(--gold);font-size:18px}
+.conn{width:10px;height:10px;border-radius:50%;background:#888}.conn.on{background:#3ddc84}
+main{flex:1;display:flex;flex-direction:column;padding:16px;gap:14px}
+h1{margin:6px 0 0;font-size:26px;text-align:center;color:var(--gold)}
+p{margin:0;text-align:center;color:var(--muted)}
+input{font:inherit;font-size:18px;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--ink)}
+.teams{display:grid;gap:10px}
+.tbtn{font:inherit;font-size:20px;font-weight:700;color:#fff;border:2px solid rgba(255,255,255,.4);border-radius:14px;padding:16px;text-align:left;background:linear-gradient(180deg,var(--c),rgba(0,0,0,.35))}
+.tbtn small{float:right;font-weight:400;opacity:.8;font-size:14px;margin-top:4px}
+#play{flex:1;display:none;flex-direction:column;align-items:center;justify-content:space-between;gap:12px}
+.who{text-align:center}
+.who .tn{font-size:24px;font-weight:800}
+.who .sc{color:var(--muted)}
+#buzz{width:min(78vw,52vh);aspect-ratio:1;border-radius:50%;border:8px solid rgba(255,255,255,.85);font:900 clamp(40px,12vw,64px) system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 40%),var(--c);box-shadow:0 12px 0 rgba(0,0,0,.45),0 0 40px rgba(0,0,0,.4);transition:transform .05s,filter .2s;touch-action:manipulation}
+#buzz:active{transform:translateY(8px);box-shadow:0 4px 0 rgba(0,0,0,.45)}
+#buzz:disabled{filter:grayscale(1) brightness(.55)}
+#buzz.live{animation:glow 1s infinite}
+@keyframes glow{50%{box-shadow:0 12px 0 rgba(0,0,0,.45),0 0 60px var(--gold)}}
+#status{font-size:24px;font-weight:800;text-align:center;min-height:64px;display:flex;align-items:center;justify-content:center}
+#status.first{color:var(--gold);font-size:30px}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;padding:6px}
+#net{display:none;background:#c77d0a;color:#fff;text-align:center;font-weight:700;padding:8px 12px}
+#net.show{display:block}
+#awake{font-size:13px;color:var(--muted);text-align:center;min-height:18px}
+</style>
+<script src="/nosleep.js"></script>
+</head>
+<body>
+<header><span class="conn" id="conn"></span><b>🎄 Christmas Buzzer</b></header>
+<div id="net">Reconnecting to the game…</div>
+<main>
+  <section id="join">
+    <h1>Pick your team</h1>
+    <p style="margin:8px 0 14px">Then hit the buzzer when the host says go!</p>
+    <input id="pname" placeholder="Your name (optional)" maxlength="24" style="margin-bottom:14px">
+    <div class="teams" id="teams"><p>Connecting to the game…</p></div>
+  </section>
+  <section id="play">
+    <div class="who"><div class="tn" id="myTeam"></div><div class="sc" id="myScore"></div></div>
+    <div id="status">Get ready…</div>
+    <button id="buzz" disabled>BUZZ</button>
+    <div><div id="awake"></div><button class="link" id="switch">Change team</button></div>
+  </section>
+</main>
+<script>
+const COL = ['#d62839','#1f9d5c','#2b6cb0','#c77d0a','#8e44ad','#16a2a8','#d6336c','#6b7a1f'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+
+let S = { teams:[], open:false, buzzes:[], phones:{} };
+let myTeam = ls.get('buzz_team'); myTeam = myTeam === null ? null : +myTeam;
+let es = null, audio = null;
+$('#pname').value = ls.get('buzz_name') || '';
+$('#pname').oninput = e => ls.set('buzz_name', e.target.value.trim());
+
+// ---- Connection: auto-reconnect, plus a watchdog for connections that die silently
+// (phone Wi-Fi power saving, router hiccups) where the browser never fires an error.
+let lastBeat = Date.now(), everConnected = false;
+function setOnline(on){
+  $('#conn').classList.toggle('on', on);
+  $('#net').classList.toggle('show', !on && everConnected);
+}
+function connect(){
+  if(es) es.close();
+  lastBeat = Date.now();
+  es = new EventSource('/events?role=player' + (myTeam != null ? '&team=' + myTeam : ''));
+  es.onopen = () => { lastBeat = Date.now(); everConnected = true; setOnline(true); };
+  es.onerror = () => { setOnline(false); if(!S.teams.length) $('#teams').innerHTML = '<p>Can\'t reach the game. Check that you are on the same Wi-Fi as the host laptop and that the game is running.</p>'; };
+  es.onmessage = e => { lastBeat = Date.now(); setOnline(true); S = JSON.parse(e.data); render(); };
+  es.addEventListener('ping', () => { lastBeat = Date.now(); setOnline(true); });
+}
+function ensureConnected(){
+  // server sends a heartbeat every 10s; 25s of silence means the stream is dead
+  if(!es || es.readyState === 2 || Date.now() - lastBeat > 25000) connect();
+}
+setInterval(ensureConnected, 5000);
+window.addEventListener('online', connect);
+window.addEventListener('pageshow', e => { if(e.persisted) connect(); });
+window.addEventListener('focus', ensureConnected);
+
+// ---- Keep the screen on while playing. Browsers only allow this after a tap, so
+// every tap re-arms it (the phone may have dropped it when switching apps).
+const noSleep = window.NoSleep ? new NoSleep() : null;
+function keepAwake(){
+  if(!noSleep || myTeam == null) return;
+  if(!noSleep.isEnabled) Promise.resolve().then(() => noSleep.enable()).then(showAwake, showAwake);
+  else showAwake();
+}
+function showAwake(){
+  const on = !!(noSleep && noSleep.isEnabled);
+  $('#awake').textContent = on ? '🔆 Screen stays on while you play' : (noSleep ? 'Tap anywhere to keep the screen on' : '');
+}
+['click','touchend'].forEach(ev => document.addEventListener(ev, keepAwake, true));
+
+function render(){
+  // An empty team list means the host screen hasn't re-synced yet (e.g. right after a
+  // server restart): keep this phone's team instead of bouncing everyone to the picker.
+  if(myTeam != null && S.teams.length && !S.teams[myTeam]){ myTeam = null; connect(); }
+  const playing = myTeam != null;
+  $('#join').style.display = playing ? 'none' : 'block';
+  $('#play').style.display = playing ? 'flex' : 'none';
+  if(!playing){
+    $('#teams').innerHTML = S.teams.length ? S.teams.map((t,i)=>`<button class="tbtn" style="--c:${COL[i%COL.length]}" data-t="${i}">${esc(t.name)}<small>${S.phones[i]||0} 📱</small></button>`).join('')
+      : '<p>Waiting for the host to set up the teams…</p>';
+    return;
+  }
+  const t = S.teams[myTeam];
+  document.documentElement.style.setProperty('--c', COL[myTeam % COL.length]);
+  if(!t){
+    $('#status').textContent = 'Waiting for the host screen…'; $('#status').classList.remove('first');
+    $('#buzz').disabled = true; $('#buzz').classList.remove('live'); return;
+  }
+  $('#myTeam').textContent = t.name;
+  $('#myScore').textContent = t.score + ' points';
+  const place = S.buzzes.findIndex(b => b.team === myTeam);
+  const st = $('#status'), btn = $('#buzz');
+  st.classList.remove('first');
+  const wheel = S.mode === 'wheel', firstName = S.buzzes.length ? (S.teams[S.buzzes[0].team]?.name || '') : '';
+  const ans = S.answering, ansName = ans != null ? (S.teams[ans]?.name || '') : '';
+  if(!wheel && ans === myTeam){ st.textContent = '🎤 Answer now! You have 10 seconds'; st.classList.add('first'); btn.disabled = true; }
+  else if(!wheel && ans != null){ st.textContent = `🎤 ${ansName} is answering…`; btn.disabled = true; }
+  else if(!wheel && S.open && S.steal && place >= 0){ st.textContent = '❌ Your team already had a go. Others can steal!'; btn.disabled = true; }
+  else if(!wheel && S.open && S.steal){ st.textContent = '🔥 STEAL! Buzz now!'; btn.disabled = false; }
+  else if(place === 0){ st.textContent = wheel ? '🎡 You spin the wheel! Watch the screen!' : '🎉 You were FIRST!'; st.classList.add('first'); btn.disabled = true; }
+  else if(place > 0){ st.textContent = wheel ? `${firstName} got the spin this time` : `You were #${place+1} (${firstName} was first)`; btn.disabled = true; }
+  else if(wheel && S.buzzes.length){ st.textContent = `🎡 ${firstName} is spinning the wheel!`; btn.disabled = true; }
+  else if(S.open){ st.textContent = wheel ? '🎡 Buzz to spin the wheel!' : S.buzzes.length ? `${firstName} buzzed. Hurry!` : 'GO! Buzz now!'; btn.disabled = false; }
+  else { st.textContent = 'Wait for the next question…'; btn.disabled = true; }
+  btn.classList.toggle('live', !btn.disabled);
+}
+
+$('#teams').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if(!b) return;
+  myTeam = +b.dataset.t; ls.set('buzz_team', myTeam); connect(); render(); keepAwake();
+});
+$('#switch').onclick = () => { myTeam = null; ls.set('buzz_team',''); try{ localStorage.removeItem('buzz_team'); }catch(e){} try{ noSleep && noSleep.disable(); }catch(e){} connect(); render(); };
+
+function beep(){
+  try{ audio = audio || new (window.AudioContext||window.webkitAudioContext)(); const t = audio.currentTime;
+    const o = audio.createOscillator(), g = audio.createGain(); o.type='square'; o.frequency.value=660;
+    g.gain.setValueAtTime(.15,t); g.gain.exponentialRampToValueAtTime(.001,t+.25); o.connect(g).connect(audio.destination); o.start(t); o.stop(t+.3); }catch(e){}
+}
+$('#buzz').addEventListener('pointerdown', async e => {
+  e.preventDefault();
+  const btn = $('#buzz'); if(btn.disabled || myTeam == null) return;
+  btn.disabled = true; btn.classList.remove('live');
+  navigator.vibrate?.(120); beep(); keepAwake();
+  const body = JSON.stringify({team: myTeam, player: $('#pname').value.trim()});
+  // retry once on a network blip; the server ignores a second buzz from the same team
+  for(let attempt = 0; attempt < 2; attempt++){
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 4000);
+    try{
+      const r = await fetch('/api/buzz', {method:'POST', headers:{'Content-Type':'application/json'}, body, signal: ctl.signal});
+      clearTimeout(timer);
+      if(r.ok) return;
+    }catch(err){ clearTimeout(timer); }
+  }
+  $('#status').textContent = 'Connection problem. Try again!'; btn.disabled = false; btn.classList.add('live');
+  ensureConnected();
+});
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ ensureConnected(); keepAwake(); } });
+connect();
+showAwake();
+</script>
+</body>
+</html>
