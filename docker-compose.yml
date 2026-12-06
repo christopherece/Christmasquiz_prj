@@ -1,0 +1,17 @@
+services:
+  game:
+    build: .
+    image: christmas-game-night
+    container_name: christmas-game-night
+    restart: unless-stopped
+    ports:
+      # Port on the server (HOST_PORT in .env); the app listens on 3000 inside the container.
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      # Address phones use to reach this server (shown in the QR code). Set in .env.
+      PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL in .env, e.g. http://192.168.1.50:3000}
+      # Secret for the host screen: open ${PUBLIC_URL}/?key=<HOST_KEY>
+      HOST_KEY: ${HOST_KEY:?Set HOST_KEY in .env to a long random string}
+    volumes:
+      # "Who's That Kiwi?" photos. Add files here, then click Reload photos.
+      - ./photos:/app/photos:ro

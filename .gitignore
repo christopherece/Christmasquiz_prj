@@ -6,3 +6,6 @@ Thumbs.db
 # your own photos stay private (only the instructions are shared)
 photos/*
 !photos/README.txt
+
+# Docker deployment secrets
+.env

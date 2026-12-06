@@ -896,7 +896,7 @@ function showPhones(url){
     <div class="joinbox"><div id="qr"></div><div><p class="muted" style="margin:0">1. Connect your phone to the <b>same Wi-Fi</b> as this laptop<br>2. Scan the code or type this in the browser:</p>
       <div class="joinurl">${esc(url || 'No Wi-Fi address found: connect the laptop to Wi-Fi and restart')}</div>
       ${BZ.urls.length>1?`<p class="muted" style="font-size:14px;margin-bottom:0">Not working? Try another address: ${BZ.urls.filter(u=>u!==url).map(u=>`<button class="btn ghost sm" data-joinurl="${esc(u)}">${esc(u.replace('/play',''))}</button>`).join(' ')}</p>`:''}</div></div>
-    ${BZ.token?'':'<p style="color:var(--gold);text-align:center">⚠ To control the buzzers, open this screen as <b>http://localhost:3000</b> on the laptop running the server.</p>'}
+    ${BZ.token?'':'<p style="color:var(--gold);text-align:center">⚠ To control the buzzers, open this screen as <b>http://localhost:3000</b> on the laptop running the server, or add <b>?key=</b> with your HOST_KEY on a server.</p>'}
     <h3 style="margin:18px 0 6px">Phones connected</h3><div id="joinTeams">${joinTeamsHTML()}</div>
     <details style="margin-top:14px"><summary class="muted" style="cursor:pointer">🛠 Phone shows nothing?</summary>
       <ul class="muted" style="line-height:1.6">
@@ -990,13 +990,16 @@ $('#phonesBtn').onclick = () => showPhones();
 document.addEventListener('click', e => { const b=e.target.closest('[data-joinurl]'); if(b) showPhones(b.dataset.joinurl); });
 if(LIVE){
   $('#phonesBtn').classList.remove('hidden');
-  fetch('/api/info').then(r=>r.json()).then(info=>{
+  // on a server/Docker deployment, the host opens /?key=SECRET to get host control
+  const KEY = new URLSearchParams(location.search).get('key');
+  const INFO = '/api/info' + (KEY ? '?key=' + encodeURIComponent(KEY) : '');
+  fetch(INFO).then(r=>r.json()).then(info=>{
     BZ.token = info.token; BZ.urls = info.joinUrls || [];
     syncTeams();
     const es = new EventSource('/events?role=host');
     es.onmessage = e => onBuzzState(JSON.parse(e.data));
     // after a server restart the host token changes: fetch a fresh one before re-syncing teams
-    es.onopen = () => fetch('/api/info').then(r=>r.json()).then(i=>{ BZ.token = i.token; BZ.urls = i.joinUrls || BZ.urls; }).catch(()=>{}).then(syncTeams);
+    es.onopen = () => fetch(INFO).then(r=>r.json()).then(i=>{ BZ.token = i.token; BZ.urls = i.joinUrls || BZ.urls; }).catch(()=>{}).then(syncTeams);
   }).catch(()=>{});
 }
 // Buzzer hooks into the quiz flow

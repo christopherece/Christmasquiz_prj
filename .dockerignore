@@ -1,0 +1,12 @@
+.git
+.vscode
+.env
+node_modules
+photos
+*.log
+.DS_Store
+Thumbs.db
+START-GAME.bat
+README.md
+Dockerfile
+docker-compose.yml

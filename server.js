@@ -9,6 +9,17 @@ const crypto = require('crypto');
 
 const PORT = +process.env.PORT || 3000;
 const HOST_TOKEN = crypto.randomBytes(16).toString('hex');
+// Optional, for running on a server or in Docker (unset = laptop behaviour):
+//   PUBLIC_URL  the address phones use, shown in the QR code, e.g. http://192.168.1.50:3000
+//   HOST_KEY    a secret: open the host screen as http://server:3000/?key=HOST_KEY to control the game from any machine
+const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+const HOST_KEY = process.env.HOST_KEY || '';
+const keyMatches = k => {
+  if (!HOST_KEY || typeof k !== 'string') return false;
+  const a = Buffer.from(k), b = Buffer.from(HOST_KEY);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+const joinUrls = () => PUBLIC_URL ? [`${PUBLIC_URL}/play`] : lanAddresses().map(ip => `http://${ip}:${PORT}/play`);
 
 const state = {
   teams: [],        // [{name, score}] pushed by the host screen
@@ -98,10 +109,9 @@ const server = http.createServer(async (req, res) => {
       return sendFile(res, path.join('photos', name), PHOTO_TYPES[ext]);
     }
     if (p === '/api/info') {
-      const ips = lanAddresses();
       return json(res, 200, {
-        token: isLocal(req) ? HOST_TOKEN : null,
-        joinUrls: ips.map(ip => `http://${ip}:${PORT}/play`),
+        token: isLocal(req) || keyMatches(url.searchParams.get('key')) ? HOST_TOKEN : null,
+        joinUrls: joinUrls(),
       });
     }
     if (p === '/events') {
@@ -171,11 +181,11 @@ const server = http.createServer(async (req, res) => {
 setInterval(() => { for (const c of clients) c.res.write('event: ping\ndata: 1\n\n'); }, 10000);
 
 server.listen(PORT, '0.0.0.0', () => {
-  const ips = lanAddresses();
+  const urls = joinUrls();
   console.log('\n  🎄 Christmas Game Night is running!\n');
-  console.log(`  Projector screen:  http://localhost:${PORT}`);
-  ips.forEach(ip => console.log(`  Phones join at:    http://${ip}:${PORT}/play`));
-  if (!ips.length) console.log('  ⚠ No Wi-Fi network found. Connect the laptop to Wi-Fi or turn on Mobile hotspot, then restart.');
+  console.log(`  Projector screen:  ${PUBLIC_URL || `http://localhost:${PORT}`}${HOST_KEY ? '/?key=<HOST_KEY>' : ''}`);
+  urls.forEach(u => console.log(`  Phones join at:    ${u}`));
+  if (!urls.length) console.log('  ⚠ No Wi-Fi network found. Connect the laptop to Wi-Fi or turn on Mobile hotspot, then restart.');
   console.log('\n  Keep this window open during the event. Press Ctrl+C to stop.');
   console.log('  When a phone scans the QR code, a "📱 A phone opened..." line appears below.');
   console.log('  No line? The phone is not reaching this laptop: check it is on the same Wi-Fi.\n');

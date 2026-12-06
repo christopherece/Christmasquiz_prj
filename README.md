@@ -28,6 +28,29 @@ Everything runs on your own Wi-Fi. No internet, accounts or app store needed.
 
 Other ways to start it: run `npm start` (or `node server.js`) in this folder, or press **F5** in VS Code ("🎄 Start Christmas Game").
 
+## Run it on a server with Docker
+
+Instead of a laptop, you can run the game on a server (home server, NAS, VPS) with Docker.
+
+1. Get the code onto the server, e.g. `git clone https://github.com/christopherece/Christmasquiz_prj.git` (later updates: `git pull`).
+2. Create a `.env` file from the example and fill it in:
+   ```sh
+   cp .env.example .env
+   ```
+   - `HOST_PORT`: the port on the server (default 3000; change it if 3000 is already used).
+   - `PUBLIC_URL`: the address phones use to reach the server, e.g. `http://192.168.1.50:3000`. It goes into the QR code.
+   - `HOST_KEY`: a secret for the host screen. Make one with `openssl rand -hex 16`.
+3. Start it:
+   ```sh
+   docker compose up -d --build
+   ```
+4. On the projector laptop, open **`PUBLIC_URL/?key=HOST_KEY`** (e.g. `http://192.168.1.50:3000/?key=abc123…`). Without the key the screen loads but can't control the buzzers.
+5. Photos for "Who's That Kiwi?" go in the server's `photos` folder. Click **🔄 Reload photos** after adding them.
+
+Logs: `docker compose logs -f`. Stop: `docker compose down`.
+
+The game uses plain `http://`. If you put it on the public internet, put it behind a reverse proxy with HTTPS and set `PUBLIC_URL` to the `https://` address.
+
 ## Players join with their phones
 
 1. Click **📱 Phones** on the game screen to show a QR code.
