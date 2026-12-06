@@ -166,28 +166,12 @@ label{cursor:pointer}
     <p class="muted">Pick a game to play</p>
   </div>
   <div class="games">
-    <div class="game" data-go="setup"><div class="ico">🏆</div><h3>Team Quiz Board</h3><p>Teams choose a category and point value. One hidden tile is worth double.</p></div>
+    <div class="game" data-go="board"><div class="ico">🏆</div><h3>Team Quiz Board</h3><p>Teams choose a category and point value. One hidden tile is worth double.</p></div>
     <div class="game" data-go="wheel"><div class="ico">🎡</div><h3>Prize Wheel</h3><p>Spin for prizes or use it as a raffle with names.</p></div>
     <div class="game" data-go="emoji"><div class="ico">🤔</div><h3>Emoji Puzzles</h3><p>Guess the Christmas song or movie from the emojis.</p></div>
     <div class="game" data-go="photo"><div class="ico">📸</div><h3>Who's That Kiwi?</h3><p>A famous New Zealander's photo appears piece by piece. Buzz when you know who it is!</p></div>
     <div class="game" data-go="timer"><div class="ico">⏱️</div><h3>Party Games &amp; Timer</h3><p>A big countdown plus ideas for minute-long physical games.</p></div>
-    <div class="game" data-go="settings"><div class="ico">⚙️</div><h3>Settings</h3><p>Edit the questions, emoji puzzles, event title, timers and photo difficulty.</p></div>
-  </div>
-</section>
-
-<!-- QUIZ SETUP -->
-<section class="screen" id="setup">
-  <h2>🏆 Team Quiz — Teams</h2>
-  <div class="card" style="max-width:720px">
-    <div id="teamList"></div>
-    <div class="row" style="margin-top:12px">
-      <button class="btn ghost" id="addTeam">➕ Add team</button>
-      <span class="muted" style="font-size:14px">Up to 8 teams. Names save automatically.</span>
-    </div>
-  </div>
-  <div class="row" style="margin-top:20px">
-    <button class="btn big" data-go="board">▶ Go to the board</button>
-    <button class="btn red" id="newGame">🔄 New game (reset scores &amp; board)</button>
+    <div class="game" data-go="settings"><div class="ico">⚙️</div><h3>Settings</h3><p>Set up the teams, and edit the questions, emoji puzzles, event title, timers and photo difficulty.</p></div>
   </div>
 </section>
 
@@ -196,7 +180,7 @@ label{cursor:pointer}
   <div class="row" style="justify-content:space-between;margin-bottom:14px">
     <h2 style="margin:0">🏆 Team Quiz</h2>
     <div class="row">
-      <button class="btn ghost sm" data-go="setup">👥 Teams</button>
+      <button class="btn ghost sm" data-go="settings" title="Edit teams in Settings">👥 Teams</button>
       <button class="btn gold" id="showWinner">👑 Show winner</button>
     </div>
   </div>
@@ -319,6 +303,15 @@ label{cursor:pointer}
 <!-- SETTINGS -->
 <section class="screen" id="settings">
   <h2>⚙️ Settings</h2>
+  <div class="card" style="margin-bottom:16px">
+    <b>👥 Teams</b><br>
+    <span class="muted" style="font-size:14px">Up to 8 teams. Names save automatically and show on the phones straight away. Set these up before the guests arrive.</span>
+    <div id="teamList" style="margin-top:10px;max-width:720px"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost sm" id="addTeam">➕ Add team</button>
+      <button class="btn red sm" id="newGame">🔄 New game (reset scores &amp; board)</button>
+    </div>
+  </div>
   <div class="card" style="margin-bottom:16px">
     <div class="row">
       <label>Event title <input id="sTitle" style="min-width:300px"></label>
@@ -573,20 +566,20 @@ function renderScores(el, bumpI){
 }
 function renderAllScores(bumpI){ renderScores($('#boardScores'), bumpI); renderScores($('#emojiScores'), bumpI); renderScores($('#photoScores'), bumpI); }
 
-renderers.setup = () => {
+function renderTeamList(){
   $('#teamList').innerHTML = S.teams.map((t,i)=>`<div class="teamrow">
     <span class="dot" style="background:${COL[i%COL.length]}"></span>
     <input value="${esc(t.name)}" data-team="${i}" maxlength="30">
     <span class="muted" style="min-width:70px;text-align:right">${t.score} pts</span>
     <button class="btn sm red" data-del="${i}" title="Remove team" ${S.teams.length<2?'disabled':''}>✕</button></div>`).join('');
   $('#addTeam').disabled = S.teams.length >= 8;
-};
+}
 $('#teamList').addEventListener('input', e => { const i=e.target.dataset.team; if(i!=null){ S.teams[i].name = e.target.value || `Team ${+i+1}`; save('teams'); } });
-$('#teamList').addEventListener('click', e => { const i=e.target.dataset.del; if(i!=null && S.teams.length>1){ S.teams.splice(i,1); save('teams'); renderers.setup(); } });
-$('#addTeam').onclick = () => { if(S.teams.length<8){ S.teams.push({name:`Team ${S.teams.length+1}`,score:0}); save('teams'); renderers.setup(); $$('#teamList input').pop().select(); } };
+$('#teamList').addEventListener('click', e => { const i=e.target.dataset.del; if(i!=null && S.teams.length>1){ S.teams.splice(i,1); save('teams'); renderTeamList(); } });
+$('#addTeam').onclick = () => { if(S.teams.length<8){ S.teams.push({name:`Team ${S.teams.length+1}`,score:0}); save('teams'); renderTeamList(); $$('#teamList input').pop().select(); } };
 $('#newGame').onclick = () => {
   if(!confirm('Start a new game? All scores and used tiles will be reset.')) return;
-  S.teams.forEach(t=>t.score=0); S.used={}; pickBonus(); save('teams','used'); renderers.setup(); sfx.bells();
+  S.teams.forEach(t=>t.score=0); S.used={}; pickBonus(); save('teams','used'); renderTeamList(); sfx.bells();
 };
 function pickBonus(){
   const keys=[]; QUIZ.forEach((c,ci)=>c.qs.forEach((q,qi)=>keys.push(ci+'-'+qi)));
@@ -795,7 +788,7 @@ $('#tStart').onclick = () => {
 $('#tReset').onclick = () => { pTimer.reset(); $('#tStart').textContent='▶ Start'; };
 
 /* ---------- settings ---------- */
-renderers.settings = () => { $('#sTitle').value=S.title; $('#sQTime').value=S.qTime; $('#sPzPieces').value=String(S.pzPieces); $('#sQuiz').value=S.quizText; $('#sEmoji').value=S.emojiText; };
+renderers.settings = () => { renderTeamList(); $('#sTitle').value=S.title; $('#sQTime').value=S.qTime; $('#sPzPieces').value=String(S.pzPieces); $('#sQuiz').value=S.quizText; $('#sEmoji').value=S.emojiText; };
 $('#sSaveGen').onclick = () => { S.title = $('#sTitle').value.trim() || '🎄 Christmas Game Night'; S.qTime = Math.max(5, Math.min(300, parseInt($('#sQTime').value,10)||30)); save('title','qTime'); applyTitle(); sfx.good(); };
 function saveQuiz(text){
   const parsed = parseQuiz(text); if(!parsed.length){ alert('No valid questions found. Use: Category | Points | Question | Answer'); return; }
