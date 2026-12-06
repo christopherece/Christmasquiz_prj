@@ -14,11 +14,22 @@ const HOST_TOKEN = crypto.randomBytes(16).toString('hex');
 //   HOST_KEY    a secret: open the host screen as http://server:3000/?key=HOST_KEY to control the game from any machine
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 const HOST_KEY = process.env.HOST_KEY || '';
-const keyMatches = k => {
-  if (!HOST_KEY || typeof k !== 'string') return false;
-  const a = Buffer.from(k), b = Buffer.from(HOST_KEY);
+//   SETTINGS_PASSWORD  if set, the Settings screen (and photo upload/delete) asks for this password
+const SETTINGS_PASSWORD = process.env.SETTINGS_PASSWORD || '';
+const SETTINGS_TOKEN = crypto.randomBytes(16).toString('hex'); // handed out after a correct password
+const safeEqual = (k, secret) => {
+  if (!secret || typeof k !== 'string') return false;
+  const a = Buffer.from(k), b = Buffer.from(secret);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
+const keyMatches = k => safeEqual(k, HOST_KEY);
+// Slow down password guessing: at most 10 wrong passwords per address per 5 minutes.
+const failedLogins = new Map(); // ip -> [timestamps]
+function tooManyFailures(ip) {
+  const recent = (failedLogins.get(ip) || []).filter(t => Date.now() - t < 5 * 60e3);
+  failedLogins.set(ip, recent);
+  return recent.length >= 10;
+}
 const joinUrls = () => PUBLIC_URL ? [`${PUBLIC_URL}/play`] : lanAddresses().map(ip => `http://${ip}:${PORT}/play`);
 
 const state = {
@@ -71,6 +82,38 @@ function listPhotos() {
       .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   } catch { return []; }
 }
+const MAX_UPLOAD = 20 * 1024 * 1024;
+// Only accept files whose first bytes really are an image of the claimed type.
+function looksLikeImage(buf, ext) {
+  const hex = buf.subarray(0, 12).toString('hex');
+  if (ext === '.jpg' || ext === '.jpeg') return hex.startsWith('ffd8ff');
+  if (ext === '.png') return hex.startsWith('89504e470d0a1a0a');
+  if (ext === '.gif') return buf.subarray(0, 4).toString('latin1') === 'GIF8';
+  if (ext === '.webp') return buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP';
+  return false;
+}
+// "../Richie: McCaw?.JPG" -> "Richie McCaw.jpg" (no folders, no odd characters, known image type)
+function cleanPhotoName(raw) {
+  const ext = path.extname(String(raw)).toLowerCase();
+  const base = path.basename(String(raw), path.extname(String(raw)))
+    .replace(/[\u0000-\u001f\u007f/\\:*?"<>|]+/g, ' ').replace(/^[.\s]+/, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return base && PHOTO_TYPES[ext] ? base + (ext === '.jpeg' ? '.jpg' : ext) : '';
+}
+function readRaw(req, limit) {
+  return new Promise((resolve, reject) => {
+    const parts = []; let size = 0;
+    req.on('data', c => { size += c.length; if (size > limit) { req.pause(); reject(new Error('too big')); } else parts.push(c); });
+    req.on('end', () => resolve(Buffer.concat(parts)));
+    req.on('error', reject);
+  });
+}
+// Settings actions need the host screen's token, plus the settings token when a password is set.
+// Returns an error message, or '' when allowed.
+function settingsDenied(req) {
+  if (req.headers['x-host-token'] !== HOST_TOKEN) return 'Open the game screen with your ?key= link (or on the server itself) to change photos.';
+  if (SETTINGS_PASSWORD && !safeEqual(req.headers['x-settings-token'], SETTINGS_TOKEN)) return 'Settings are locked. Enter the password again.';
+  return '';
+}
 function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
@@ -112,6 +155,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, {
         token: isLocal(req) || keyMatches(url.searchParams.get('key')) ? HOST_TOKEN : null,
         joinUrls: joinUrls(),
+        settingsLocked: !!SETTINGS_PASSWORD,
       });
     }
     if (p === '/events') {
@@ -132,7 +176,62 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST') {
+    // Photo upload (raw image bytes, file name in X-Filename). Handled before the JSON body reader.
+    if (p === '/api/photos/upload') {
+      const denied = settingsDenied(req);
+      if (denied) { req.resume(); return json(res, 403, { ok: false, error: denied, locked: denied.startsWith('Settings') }); }
+      let name = ''; try { name = cleanPhotoName(decodeURIComponent(req.headers['x-filename'] || '')); } catch { /* bad name */ }
+      if (!name) { req.resume(); return json(res, 400, { ok: false, error: 'Use a .jpg, .png, .webp or .gif photo with a name.' }); }
+      const tooBig = () => {
+        // answer first, then drop the connection so the rest of the file isn't uploaded for nothing
+        res.writeHead(413, { 'Content-Type': 'application/json', Connection: 'close' });
+        res.end(JSON.stringify({ ok: false, error: 'Photo is too big (max 20 MB).' }), () => req.destroy());
+      };
+      if (+req.headers['content-length'] > MAX_UPLOAD) return tooBig();
+      let data;
+      try { data = await readRaw(req, MAX_UPLOAD); } catch { return tooBig(); }
+      if (!looksLikeImage(data, path.extname(name))) return json(res, 400, { ok: false, error: 'That file is not a valid image.' });
+      const dir = path.join(__dirname, 'photos'), dest = path.join(dir, name);
+      if (fs.existsSync(dest) && req.headers['x-overwrite'] !== '1') return json(res, 409, { ok: false, exists: true, name });
+      const tmp = path.join(dir, `.upload-${crypto.randomBytes(6).toString('hex')}`);
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(tmp, data); fs.renameSync(tmp, dest);
+      } catch (e) {
+        try { fs.unlinkSync(tmp); } catch { /* nothing to clean up */ }
+        console.log('  ⚠ Could not save photo:', e.message);
+        return json(res, 500, { ok: false, error: e.code === 'EACCES' || e.code === 'EROFS'
+          ? 'The server is not allowed to write to the photos folder.' : 'Could not save the photo.' });
+      }
+      console.log(`  📸 Photo uploaded: ${name}`);
+      return json(res, 200, { ok: true, name });
+    }
+
     const body = await readBody(req);
+
+    if (p === '/api/settings/unlock') {
+      const ip = req.socket.remoteAddress;
+      if (!SETTINGS_PASSWORD) return json(res, 200, { ok: true, token: SETTINGS_TOKEN });
+      if (tooManyFailures(ip)) return json(res, 429, { ok: false, error: 'Too many wrong passwords. Wait 5 minutes and try again.' });
+      if (safeEqual(body.password, SETTINGS_PASSWORD)) { failedLogins.delete(ip); return json(res, 200, { ok: true, token: SETTINGS_TOKEN }); }
+      failedLogins.get(ip).push(Date.now());
+      return json(res, 403, { ok: false, error: 'Wrong password.' });
+    }
+    if (p === '/api/settings/check') {
+      return json(res, 200, { ok: !SETTINGS_PASSWORD || safeEqual(req.headers['x-settings-token'], SETTINGS_TOKEN) });
+    }
+    if (p === '/api/photos/delete') {
+      const denied = settingsDenied(req);
+      if (denied) return json(res, 403, { ok: false, error: denied, locked: denied.startsWith('Settings') });
+      const name = String(body.name || '');
+      if (!listPhotos().includes(name)) return json(res, 404, { ok: false, error: 'Photo not found.' });
+      try { fs.unlinkSync(path.join(__dirname, 'photos', name)); } catch (e) {
+        return json(res, 500, { ok: false, error: e.code === 'EACCES' || e.code === 'EROFS'
+          ? 'The server is not allowed to change the photos folder.' : 'Could not delete the photo.' });
+      }
+      console.log(`  🗑 Photo deleted: ${name}`);
+      return json(res, 200, { ok: true });
+    }
 
     if (p === '/api/buzz') {
       const team = +body.team;
@@ -185,6 +284,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log('\n  🎄 Christmas Game Night is running!\n');
   console.log(`  Projector screen:  ${PUBLIC_URL || `http://localhost:${PORT}`}${HOST_KEY ? '/?key=<HOST_KEY>' : ''}`);
   urls.forEach(u => console.log(`  Phones join at:    ${u}`));
+  console.log(SETTINGS_PASSWORD ? '  Settings:          🔒 password protected' : '  Settings:          open (set SETTINGS_PASSWORD to lock them)');
   if (!urls.length) console.log('  ⚠ No Wi-Fi network found. Connect the laptop to Wi-Fi or turn on Mobile hotspot, then restart.');
   console.log('\n  Keep this window open during the event. Press Ctrl+C to stop.');
   console.log('  When a phone scans the QR code, a "📱 A phone opened..." line appears below.');

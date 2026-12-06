@@ -103,6 +103,17 @@ label{cursor:pointer}
 @keyframes wig{50%{transform:translateX(-50%) rotate(-14deg)}}
 .wheelbox .spinbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:17%;aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:var(--red);color:#fff;font:800 clamp(14px,2vw,24px) Poppins,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 .wheelside textarea{min-height:300px}
+.photogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:10px}
+.photogrid figure{margin:0;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative}
+.photogrid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.photogrid figcaption{padding:6px 8px;font-size:13px;line-height:1.3;word-break:break-word}
+.photogrid figcaption input{width:100%;font-size:13px;padding:4px 6px}
+.photogrid .del{position:absolute;top:6px;right:6px;padding:2px 8px;font-size:13px}
+.photogrid .st{font-size:12px;color:var(--muted);margin-top:4px}
+.photogrid .st.err{color:#ff8a8a}
+.lockbox{text-align:center}
+.lockbox input{font-size:20px;width:min(340px,100%);text-align:center;margin:14px 0 6px}
+.lockbox .err{color:#ff8a8a;min-height:1.4em}
 
 /* Emoji */
 .emoji{font-size:clamp(70px,13vw,170px);text-align:center;margin:20px 0;letter-spacing:8px;line-height:1.2}
@@ -200,14 +211,9 @@ label{cursor:pointer}
     <div>
     <div class="buzzpanel hidden" id="wBuzz" style="margin:0 0 14px"></div>
     <div class="card wheelside">
-      <b>Items on the wheel</b> <span class="muted" style="font-size:13px">(one per line, prizes or names)</span>
-      <textarea id="prizeText" spellcheck="false"></textarea>
-      <div class="row" style="margin-top:10px">
-        <button class="btn sm" id="prizeSave">✔ Update wheel</button>
-        <button class="btn ghost sm" id="prizeReset">Reset to defaults</button>
-      </div>
-      <label class="row" style="margin-top:12px;gap:8px"><input type="checkbox" id="removeWin"> Remove the winning item after each spin (raffle mode)</label>
-      <p class="muted" style="font-size:13px;margin-bottom:0">Tip: press <b>Space</b> or click the wheel to spin, or use <b>🔔 Let a phone spin</b> so the first team to buzz spins it.</p>
+      <p class="muted" style="font-size:14px;margin:0">Press <b>Space</b> or click the wheel to spin, or use <b>🔔 Let a phone spin</b> so the first team to buzz spins it.</p>
+      <p class="muted" style="font-size:14px;margin:12px 0 0" id="wheelMode"></p>
+      <button class="btn ghost sm" data-go="settings" style="margin-top:12px">⚙️ Change the prizes</button>
     </div>
     </div>
   </div>
@@ -302,7 +308,10 @@ label{cursor:pointer}
 
 <!-- SETTINGS -->
 <section class="screen" id="settings">
-  <h2>⚙️ Settings</h2>
+  <div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <h2 style="margin:0">⚙️ Settings</h2>
+    <button class="btn ghost sm hidden" id="sLock" title="Lock Settings again">🔒 Lock settings</button>
+  </div>
   <div class="card" style="margin-bottom:16px">
     <b>👥 Teams</b><br>
     <span class="muted" style="font-size:14px">Up to 8 teams. Names save automatically and show on the phones straight away. Set these up before the guests arrive.</span>
@@ -333,6 +342,25 @@ label{cursor:pointer}
         </select></label>
       <button class="btn sm" id="sSavePz">✔ Save</button>
     </div>
+    <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+      <b>Photos</b> <span class="muted" style="font-size:14px">The name under each photo is the answer.</span>
+      <div id="sPhotoMsg" class="muted" style="font-size:14px;margin-top:6px"></div>
+      <div class="photogrid" id="sPhotos"></div>
+      <div class="row" style="margin-top:12px">
+        <label class="btn sm" id="sPickLabel">⬆ Upload photos<input type="file" id="sPick" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden></label>
+        <span class="muted" style="font-size:13px">JPG, PNG, WebP or GIF, up to 20 MB each. You can pick several at once.</span>
+      </div>
+      <div id="sPending"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <b>🎡 Prize Wheel</b> <span class="muted" style="font-size:14px">One item per line: prizes or names.</span>
+    <textarea id="prizeText" spellcheck="false" style="margin-top:8px;min-height:240px"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm" id="prizeSave">✔ Update wheel</button>
+      <button class="btn ghost sm" id="prizeReset">Reset to defaults</button>
+    </div>
+    <label class="row" style="margin-top:12px;gap:8px"><input type="checkbox" id="removeWin"> Remove the winning item after each spin (raffle mode)</label>
   </div>
   <div class="card" style="margin-bottom:16px">
     <b>Quiz questions</b><br>
@@ -750,12 +778,15 @@ closeModals = () => {
   }
 };
 function applyRemove(){ const i=pendingRemove; pendingRemove=null; if(i==null || !S.prizes[i]) return;
-  S.prizes.splice(i,1); save('prizes'); $('#prizeText').value=S.prizes.join('\n'); drawWheel(); }
+  S.prizes.splice(i,1); save('prizes'); $('#prizeText').value=S.prizes.join('\n'); renderers.wheel(); }
 $('#spinBtn').onclick = () => spin(); $('#wheelCanvas').onclick = () => spin();
 $('#prizeSave').onclick = () => { S.prizes = $('#prizeText').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean); save('prizes'); drawWheel(); sfx.good(); };
 $('#prizeReset').onclick = () => { if(confirm('Reset the wheel to the default prizes?')){ S.prizes=[...DEFAULT_PRIZES]; save('prizes'); $('#prizeText').value=S.prizes.join('\n'); drawWheel(); } };
 $('#removeWin').onchange = e => { S.removeWin = e.target.checked; save('removeWin'); };
-renderers.wheel = () => { $('#prizeText').value = S.prizes.join('\n'); $('#removeWin').checked = S.removeWin; drawWheel(); };
+renderers.wheel = () => {
+  $('#wheelMode').textContent = `${S.prizes.length} item${S.prizes.length===1?'':'s'} on the wheel` + (S.removeWin ? ' · raffle mode: winners are removed' : '');
+  drawWheel();
+};
 // idle animation for bulbs
 setInterval(()=>{ if(!W.spinning && $('#wheel').classList.contains('active')) drawWheel(); }, 300);
 
@@ -788,7 +819,7 @@ $('#tStart').onclick = () => {
 $('#tReset').onclick = () => { pTimer.reset(); $('#tStart').textContent='▶ Start'; };
 
 /* ---------- settings ---------- */
-renderers.settings = () => { renderTeamList(); $('#sTitle').value=S.title; $('#sQTime').value=S.qTime; $('#sPzPieces').value=String(S.pzPieces); $('#sQuiz').value=S.quizText; $('#sEmoji').value=S.emojiText; };
+renderers.settings = () => { renderTeamList(); renderPhotoSettings(); $('#prizeText').value = S.prizes.join('\n'); $('#removeWin').checked = S.removeWin; $('#sTitle').value=S.title; $('#sQTime').value=S.qTime; $('#sPzPieces').value=String(S.pzPieces); $('#sQuiz').value=S.quizText; $('#sEmoji').value=S.emojiText; };
 $('#sSaveGen').onclick = () => { S.title = $('#sTitle').value.trim() || '🎄 Christmas Game Night'; S.qTime = Math.max(5, Math.min(300, parseInt($('#sQTime').value,10)||30)); save('title','qTime'); applyTitle(); sfx.good(); };
 function saveQuiz(text){
   const parsed = parseQuiz(text); if(!parsed.length){ alert('No valid questions found. Use: Category | Points | Question | Answer'); return; }
@@ -986,13 +1017,13 @@ if(LIVE){
   // on a server/Docker deployment, the host opens /?key=SECRET to get host control
   const KEY = new URLSearchParams(location.search).get('key');
   const INFO = '/api/info' + (KEY ? '?key=' + encodeURIComponent(KEY) : '');
-  fetch(INFO).then(r=>r.json()).then(info=>{
-    BZ.token = info.token; BZ.urls = info.joinUrls || [];
+  BZ.infoP = fetch(INFO).then(r=>r.json()).then(info=>{
+    BZ.token = info.token; BZ.urls = info.joinUrls || []; BZ.settingsLocked = !!info.settingsLocked;
     syncTeams();
     const es = new EventSource('/events?role=host');
     es.onmessage = e => onBuzzState(JSON.parse(e.data));
     // after a server restart the host token changes: fetch a fresh one before re-syncing teams
-    es.onopen = () => fetch(INFO).then(r=>r.json()).then(i=>{ BZ.token = i.token; BZ.urls = i.joinUrls || BZ.urls; }).catch(()=>{}).then(syncTeams);
+    es.onopen = () => fetch(INFO).then(r=>r.json()).then(i=>{ BZ.token = i.token; BZ.urls = i.joinUrls || BZ.urls; BZ.settingsLocked = !!i.settingsLocked; }).catch(()=>{}).then(syncTeams);
   }).catch(()=>{});
 }
 // Buzzer hooks into the quiz flow
@@ -1251,6 +1282,127 @@ go = id => {
   }
   _goPhoto(id);
 };
+
+/* ---------- settings lock (server's SETTINGS_PASSWORD) ----------
+   Opening Settings asks for the password; leaving Settings locks it again.
+   The server also checks the password before any photo upload or delete. */
+const SET = { token: null };
+const settingsHeaders = (extra = {}) => ({ 'X-Host-Token': BZ.token || '', 'X-Settings-Token': SET.token || '', ...extra });
+async function settingsUnlocked(){
+  if(!LIVE) return true;
+  await (BZ.infoP || Promise.resolve()).catch(()=>{});
+  if(!BZ.settingsLocked) return true;
+  if(!SET.token) return false;
+  try{ if((await (await fetch('/api/settings/check', {method:'POST', headers:settingsHeaders()})).json()).ok) return true; }catch(e){}
+  SET.token = null; return false; // e.g. the server restarted
+}
+function askSettingsPassword(){
+  openModal(`<div class="lockbox"><h2 style="margin:0">🔒 Settings are locked</h2>
+    <p class="muted" style="margin:10px 0 0">Enter the password to change teams, questions, prizes and photos.</p>
+    <form id="lockForm"><input type="password" id="lockPw" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <div class="err" id="lockErr"></div><button class="btn big" type="submit" id="lockGo">🔓 Unlock</button></form></div>`);
+  setTimeout(() => $('#lockPw')?.focus(), 50);
+  $('#lockForm').onsubmit = async e => {
+    e.preventDefault(); $('#lockGo').disabled = true;
+    try{
+      const j = await (await fetch('/api/settings/unlock', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password:$('#lockPw').value})})).json();
+      if(j.ok){ SET.token = j.token; closeModals(); go('settings'); return; }
+      $('#lockErr').textContent = j.error || 'Wrong password.';
+    }catch(err){ $('#lockErr').textContent = "Can't reach the game server."; }
+    $('#lockGo').disabled = false; $('#lockPw').select();
+  };
+}
+const _goLock = go;
+go = async id => {
+  if(id === 'settings' && !(await settingsUnlocked())) return askSettingsPassword();
+  if(id !== 'settings') SET.token = null; // leaving Settings locks it again
+  $('#sLock').classList.toggle('hidden', !BZ.settingsLocked);
+  _goLock(id);
+};
+$('#sLock').onclick = () => go('home');
+
+/* ---------- photos in Settings: list, upload, delete ---------- */
+const PH = { list: [], pending: [] }; // pending: [{file, url, name, msg, err, busy}]
+const CAMERA_NAME = /^(img|dsc|pxl|mvimg|photo|image|screenshot|whatsapp|signal|fb_img|\d{6,})/i;
+async function renderPhotoSettings(){
+  if(!LIVE){ $('#sPhotoMsg').textContent = 'Uploading photos needs the game server: start it with START-GAME.bat or npm start.'; $('#sPickLabel').classList.add('hidden'); return; }
+  try{ PH.list = (await (await fetch('/api/photos', {cache:'no-store'})).json()).photos || []; }catch(e){ PH.list = []; }
+  $('#sPhotoMsg').textContent = PH.list.length ? `${PH.list.length} photo${PH.list.length===1?'':'s'} in the game.` : 'No photos yet. Upload some below.';
+  $('#sPhotos').innerHTML = PH.list.map(f => `<figure><img src="/photos/${encodeURIComponent(f)}" loading="lazy" alt="">
+    <button class="btn sm red del" data-delphoto="${esc(f)}" title="Delete this photo">✕</button><figcaption>${esc(pzName(f))}</figcaption></figure>`).join('');
+  renderPending();
+}
+function renderPending(){
+  const n = PH.pending.length, busy = PH.pending.some(p => p.busy);
+  $('#sPending').innerHTML = !n ? '' : `<p style="margin:16px 0 0"><b>Ready to upload.</b> <span class="muted" style="font-size:14px">Type who each person is: that's the answer players must guess.</span></p>
+    <div class="photogrid">${PH.pending.map((p,i) => `<figure><img src="${p.url}" alt="">
+      <button class="btn sm red del" data-unpick="${i}" title="Don't upload this one" ${busy?'disabled':''}>✕</button>
+      <figcaption><input data-pname="${i}" value="${esc(p.name)}" maxlength="80" placeholder="Who is it?" ${busy?'disabled':''}>
+      <div class="st ${p.err?'err':''}">${esc(p.msg||'')}</div></figcaption></figure>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="sUpload" ${busy?'disabled':''}>⬆ Upload ${n} photo${n===1?'':'s'}</button>
+      <button class="btn ghost sm" id="sCancelUp" ${busy?'disabled':''}>Cancel</button></div>`;
+}
+$('#sPick').onchange = e => {
+  for(const f of e.target.files){
+    const name = pzName(f.name);
+    PH.pending.push({ file:f, url:URL.createObjectURL(f), name: CAMERA_NAME.test(f.name) ? '' : name, msg:'' });
+  }
+  e.target.value = ''; renderPending();
+  $('#sPending input[value=""]')?.focus();
+};
+function clearPending(keep = () => false){
+  PH.pending.filter(p => !keep(p)).forEach(p => URL.revokeObjectURL(p.url));
+  PH.pending = PH.pending.filter(keep);
+}
+async function sendPhoto(file, name, overwrite){
+  try{
+    const r = await fetch('/api/photos/upload', { method:'POST', body:file,
+      headers: settingsHeaders({ 'Content-Type': file.type || 'application/octet-stream', 'X-Filename': encodeURIComponent(name), ...(overwrite ? {'X-Overwrite':'1'} : {}) }) });
+    const j = await r.json().catch(() => ({}));
+    if(r.status === 413 && !j.error) j.error = 'Photo is too big for the server.';
+    return { ...j, ok: r.ok && !!j.ok, status: r.status };
+  }catch(e){ return { ok:false, error:"Can't reach the game server." }; }
+}
+const EXT_OF = { 'image/jpeg':'.jpg', 'image/png':'.png', 'image/webp':'.webp', 'image/gif':'.gif' };
+async function uploadPending(){
+  const blank = PH.pending.findIndex(p => !p.name.trim());
+  if(blank >= 0){ Object.assign(PH.pending[blank], {msg:'Type who this is first', err:true}); renderPending(); $(`[data-pname="${blank}"]`).focus(); return; }
+  PH.pending.forEach(p => Object.assign(p, {busy:true, msg:'Waiting…', err:false})); renderPending();
+  let locked = false;
+  for(const p of PH.pending){
+    p.msg = 'Uploading…'; renderPending();
+    const ext = (p.file.name.match(/\.[a-z0-9]+$/i) || [''])[0].toLowerCase() || EXT_OF[p.file.type] || '';
+    const fname = p.name.trim() + ext;
+    let r = await sendPhoto(p.file, fname, false);
+    if(r.exists && confirm(`There is already a photo called "${r.name}". Replace it?`)) r = await sendPhoto(p.file, fname, true);
+    if(r.locked) locked = true;
+    Object.assign(p, r.ok ? {done:true} : {err:true, msg: r.exists ? 'Not uploaded: that name is already used' : (r.error || 'Upload failed')});
+  }
+  const failed = PH.pending.filter(p => !p.done).length;
+  clearPending(p => !p.done); PH.pending.forEach(p => p.busy = false);
+  PZ.loaded = false; PZ.idx = 0; // the photo game picks up the new list when it next opens
+  await renderPhotoSettings();
+  if(!failed) sfx.good();
+  if(locked){ SET.token = null; askSettingsPassword(); }
+}
+$('#sPending').addEventListener('input', e => { const i = e.target.dataset.pname; if(i != null){ PH.pending[i].name = e.target.value; } });
+$('#sPending').addEventListener('click', e => {
+  const x = e.target.closest('[data-unpick]');
+  if(x){ const [p] = PH.pending.splice(+x.dataset.unpick, 1); URL.revokeObjectURL(p.url); renderPending(); }
+  if(e.target.id === 'sUpload') uploadPending();
+  if(e.target.id === 'sCancelUp'){ clearPending(); renderPending(); }
+});
+$('#sPhotos').addEventListener('click', async e => {
+  const b = e.target.closest('[data-delphoto]'); if(!b) return;
+  const f = b.dataset.delphoto;
+  if(!confirm(`Delete the photo of ${pzName(f)}? This removes it from the server.`)) return;
+  b.disabled = true;
+  try{
+    const j = await (await fetch('/api/photos/delete', {method:'POST', headers:settingsHeaders({'Content-Type':'application/json'}), body:JSON.stringify({name:f})})).json();
+    if(!j.ok){ alert(j.error || 'Could not delete the photo.'); if(j.locked){ SET.token = null; askSettingsPassword(); } }
+  }catch(err){ alert("Can't reach the game server."); }
+  PZ.loaded = false; PZ.idx = 0; renderPhotoSettings();
+});
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown', e => {

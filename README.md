@@ -40,12 +40,14 @@ Instead of a laptop, you can run the game on a server (home server, NAS, VPS) wi
    - `HOST_PORT`: the port on the server (default 3000; change it if 3000 is already used).
    - `PUBLIC_URL`: the address phones use to reach the server, e.g. `http://192.168.1.50:3000`. It goes into the QR code.
    - `HOST_KEY`: a secret for the host screen. Make one with `openssl rand -hex 16`.
+   - `SETTINGS_PASSWORD`: the password for **⚙️ Settings**. Put it in single quotes if it has symbols, e.g. `SETTINGS_PASSWORD='my!pass#1'`.
+   - Let the container save uploaded photos: `sudo chown -R 1000:1000 photos`
 3. Start it:
    ```sh
    docker compose up -d --build
    ```
 4. On the projector laptop, open **`PUBLIC_URL/?key=HOST_KEY`** (e.g. `http://192.168.1.50:3000/?key=abc123…`). Without the key the screen loads but can't control the buzzers.
-5. Photos for "Who's That Kiwi?" go in the server's `photos` folder. Click **🔄 Reload photos** after adding them.
+5. Upload photos for "Who's That Kiwi?" in **⚙️ Settings** (see below), or copy them into the server's `photos` folder.
 
 Logs: `docker compose logs -f`. Stop: `docker compose down`.
 
@@ -87,7 +89,9 @@ The home-screen icon remembers the laptop's address. If you play on a different 
 
 ## How "Who's That Kiwi?" plays
 
-**Add your photos first:** put one photo per person in the **`photos`** folder. The **file name is the answer**:
+**Add your photos first:** in **⚙️ Settings → Who's That Kiwi? → ⬆ Upload photos**, pick one or more photos and type who each person is (that's the answer). You can delete photos there too.
+
+Or put one photo per person in the **`photos`** folder yourself. The **file name is the answer**:
 
 ```
 photos/
@@ -113,16 +117,19 @@ Then click **🔄 Reload photos** on the game screen. Photos play in a **random 
 
 Open **⚙️ Settings** on the home screen to change:
 
+- **Teams**: names, add or remove teams, and start a new game
 - **Event title**
 - **Quiz questions**: one per line, written as `Category | Points | Question | Answer`
   ```
   Christmas Movies | 100 | Which reindeer has a red nose? | Rudolph
   ```
 - **Emoji puzzles**: one per line, written as `Emojis | Answer`
-- **Wheel prizes**: edit them right next to the wheel
-- **Who's That Kiwi? difficulty**: how many pieces cover each photo
+- **Wheel prizes**: one per line, plus raffle mode
+- **Who's That Kiwi?**: upload or delete photos, and choose how many pieces cover each photo
 
 Scores, teams and your edits are saved in the browser, so a page refresh won't lose anything.
+
+**Settings password:** if the server is started with `SETTINGS_PASSWORD` set (see the Docker section), Settings asks for it every time you open them, and locks again when you leave. Without it, Settings are open, as on a laptop.
 
 ## Keyboard shortcuts
 
